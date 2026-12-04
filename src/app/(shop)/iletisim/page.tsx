@@ -2,15 +2,10 @@ import Link from "next/link";
 import { getCompanyInfo } from "@/lib/company";
 
 import { pageMetadata } from "@/lib/seo";
+import { waLink } from "@/lib/phone";
 
 export function generateMetadata() {
   return pageMetadata("/iletisim");
-}
-
-function waLink(num: string): string {
-  const d = num.replace(/\D/g, "");
-  const intl = d.startsWith("90") ? d : d.startsWith("0") ? "9" + d : "90" + d;
-  return `https://wa.me/${intl}`;
 }
 
 const PATHS: Record<string, string> = {

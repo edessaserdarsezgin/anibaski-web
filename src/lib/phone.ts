@@ -7,3 +7,10 @@
 export function normalizePhone(raw: string | null | undefined): string {
   return (raw ?? "").replace(/\D/g, "").slice(-10);
 }
+
+/** WhatsApp sohbet linki (wa.me). İsteğe bağlı hazır mesaj metni. */
+export function waLink(num: string, text?: string): string {
+  const d = num.replace(/\D/g, "");
+  const intl = d.startsWith("90") ? d : d.startsWith("0") ? "9" + d : "90" + d;
+  return `https://wa.me/${intl}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
