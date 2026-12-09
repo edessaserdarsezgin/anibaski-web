@@ -53,6 +53,13 @@ const STEPS = [
   { t: "Teslim al", d: "Dijital dosya ya da kanvas tablo olarak dükkândan teslim." },
 ];
 
+// Kanvas fiyatları (Serdar, 9 Ara 2026)
+const PRICES: [string, string][] = [
+  ["40 × 40 cm", "1.900 TL"],
+  ["50 × 50 cm", "2.400 TL"],
+  ["60 × 60 cm", "2.900 TL"],
+];
+
 const PHOTO_TIPS = [
   "Yüz net ve önden çekilmiş olsun",
   "Işık iyi olsun, yüzde sert gölge olmasın",
@@ -95,7 +102,7 @@ export default async function GizliPortrePage() {
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <WaButton href={waHref} />
-            <span className="text-sm text-text-light">Fiyat bilgisi için yazman yeterli.</span>
+            <span className="text-sm text-text-light">Kanvas tablo {PRICES[0][1]}&apos;den · 2–3 günde teslim</span>
           </div>
         </div>
         <PortraitCard slug={HERO.slug} caption={HERO.caption} priority />
@@ -144,6 +151,20 @@ export default async function GizliPortrePage() {
         </ol>
       </section>
 
+      {/* Ölçü ve fiyat */}
+      <section className="mb-20">
+        <h2 className="font-serif text-3xl text-text mb-2">Ölçü ve Fiyat</h2>
+        <p className="text-text-light mb-8">Kanvas tablo, germe kasnak üzerinde. Fotoğraftan teslime 2–3 gün.</p>
+        <div className="grid sm:grid-cols-3 gap-4">
+          {PRICES.map(([size, price]) => (
+            <div key={size} className="bg-white rounded-2xl border border-border p-6 text-center">
+              <p className="text-text-light text-sm mb-1">{size}</p>
+              <p className="font-serif text-3xl text-text">{price}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Fotoğraf rehberi + teslim */}
       <section className="grid md:grid-cols-2 gap-6 mb-20">
         <div className="bg-white rounded-2xl border border-border p-6">
@@ -161,7 +182,7 @@ export default async function GizliPortrePage() {
           <h2 className="font-serif text-2xl text-text mb-4">Teslimat</h2>
           <p className="text-sm text-text-light mb-3">
             <strong className="text-text">Dijital dosya</strong> ya da <strong className="text-text">kanvas tablo</strong>{" "}
-            olarak teslim ediyoruz. Kanvas tablolar şimdilik yalnızca dükkândan teslim alınabilir.
+            olarak teslim ediyoruz. Hazırlık süresi 2–3 gün. Kanvas tablolar şimdilik yalnızca dükkândan teslim alınabilir.
           </p>
           {c.address && (
             <p className="text-sm text-text-light mb-1">
