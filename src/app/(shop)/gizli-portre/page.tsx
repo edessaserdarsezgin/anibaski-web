@@ -50,7 +50,7 @@ const STEPS = [
   { t: "Fotoğrafını gönder", d: "WhatsApp'tan yaz ya da fotoğrafını dükkâna getir." },
   { t: "Stilini seç", d: "Çiçek ve renk stillerimizden sana en yakın olanı birlikte seçelim." },
   { t: "Tasarımını seç", d: "Sana 4–6 tasarım hazırlıyoruz. Beğenmezsen 1 kez ücretsiz yeniden yaparız." },
-  { t: "Teslim al", d: "Dijital dosya ya da kanvas tablo olarak dükkândan teslim." },
+  { t: "Teslim al", d: "Kanvas tablonu dükkândan teslim al." },
 ];
 
 // Kanvas fiyatları (Serdar, 9 Ara 2026)
@@ -181,8 +181,7 @@ export default async function GizliPortrePage() {
         <div className="bg-white rounded-2xl border border-border p-6">
           <h2 className="font-serif text-2xl text-text mb-4">Teslimat</h2>
           <p className="text-sm text-text-light mb-3">
-            <strong className="text-text">Dijital dosya</strong> ya da <strong className="text-text">kanvas tablo</strong>{" "}
-            olarak teslim ediyoruz. Hazırlık süresi 2–3 gün. Kanvas tablolar şimdilik yalnızca dükkândan teslim alınabilir.
+            <strong className="text-text">Kanvas tablo</strong> olarak teslim ediyoruz. Hazırlık süresi 2–3 gün. Kanvas tablolar şimdilik yalnızca dükkândan teslim alınabilir.
           </p>
           {c.address && (
             <p className="text-sm text-text-light mb-1">

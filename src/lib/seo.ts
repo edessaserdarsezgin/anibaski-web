@@ -32,7 +32,7 @@ export const PAGE_REGISTRY: PageRegistryEntry[] = [
   { path: "/urunler", label: "Ürünler", defaultTitle: "Tüm Ürünler", defaultDescription: "Fotoğraf baskısı, fotokitap, tablo, polaroid ve daha fazlası. Tüm ürünleri keşfedin, anılarınızı kalıcı hediyelere dönüştürün." },
   { path: "/koleksiyonlar", label: "Koleksiyonlar", defaultTitle: "Koleksiyonlar", defaultDescription: "Özenle derlenmiş ürün koleksiyonları: temalara göre seçilmiş fotoğraf baskısı ve hediye fikirleri." },
   { path: "/studyo", label: "AI Stüdyo", defaultTitle: "AI Stüdyo", defaultDescription: "Fotoğraflarınızı yapay zeka ile iyileştirin, netleştirin ve baskıya hazırlayın." },
-  { path: "/gizli-portre", label: "Gizli Portre Tablo", defaultTitle: "Gizli Portre Tablo", defaultDescription: "Uzaktan çiçek tablosu, gözlerini kısınca sevdiğin kişinin portresi. Fotoğrafından kişiye özel kanvas tablo veya dijital dosya." },
+  { path: "/gizli-portre", label: "Gizli Portre Tablo", defaultTitle: "Gizli Portre Tablo", defaultDescription: "Uzaktan çiçek tablosu, gözlerini kısınca sevdiğin kişinin portresi. Fotoğrafından kişiye özel kanvas tablo." },
   { path: "/urun-rehberi", label: "Baskı Rehberi", defaultTitle: "Baskı Rehberi", defaultDescription: "En iyi baskı sonucu için fotoğraf çekim ve hazırlama ipuçları, ürün seçim rehberi." },
   { path: "/kampanyalar", label: "Kampanyalar", defaultTitle: "Kampanyalar", defaultDescription: "AnıBaskı'nın güncel kampanyaları, indirim fırsatları ve özel teklifleri." },
   { path: "/sss", label: "Sıkça Sorulan Sorular", defaultTitle: "Sıkça Sorulan Sorular", defaultDescription: "Sipariş, ödeme, kargo, baskı kalitesi ve iade hakkında sık sorulan sorular." },
