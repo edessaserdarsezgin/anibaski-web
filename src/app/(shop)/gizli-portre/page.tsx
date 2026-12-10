@@ -94,7 +94,7 @@ export default async function GizliPortrePage() {
           <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-3">Kişiye Özel Tablo</p>
           <h1 className="font-serif text-4xl md:text-5xl text-text mb-5 leading-tight">Gizli Portre Tablo</h1>
           <p className="text-text-light text-lg mb-4">
-            İlk bakışta klasik bir çiçek natürmortu: vazoda zengin bir buket, yağlı boya havası.
+            İlk bakışta klasik bir çiçek natürmortu: vazoda zengin bir buket, klasik tablo havası.
           </p>
           <p className="text-text-light text-lg mb-8">
             <strong className="text-text">Gözlerini kısınca ya da biraz uzaklaşınca</strong> çiçeklerin arasında
