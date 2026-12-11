@@ -59,14 +59,14 @@ export type GizliPortreProductRow = {
 
 /** Sipariş sonrası WhatsApp mesajı + sipariş tamamlandı sayfasında gösterilen not (products.order_note). */
 export const GIZLI_PORTRE_ORDER_NOTE =
-  "Tasarımlarınız 2–3 saat içinde hazırlanıp WhatsApp'tan gönderilecek. Beğendiğiniz tasarımı onayladığınızda baskıya başlıyoruz.";
+  "Tasarımlarınız 2–3 saat içinde (mesai saatlerinde) hazırlanıp WhatsApp'tan gönderilecek. Beğendiğiniz tasarımı onayladığınızda baskıya başlıyoruz.";
 
 function description(styleName: string): string {
   return `Fotoğrafınızdaki yüz, uzaktan bakınca beliren gizli bir portre olarak ${styleName} çiçek tablosuna işlenir; yakından bakınca yalnızca çiçekleri görürsünüz.
 
 Nasıl çalışır?
 1. Ölçünüzü seçin ve fotoğrafınızı yükleyin (yüzün net ve aydınlık olduğu bir fotoğraf en iyi sonucu verir).
-2. Ödemeniz onaylandıktan sonra 2–3 saat içinde bu stilde 10–12 farklı tasarım hazırlayıp WhatsApp'tan gönderiyoruz.
+2. Ödemeniz onaylandıktan sonra 2–3 saat içinde (mesai saatlerinde) bu stilde 10–12 farklı tasarım hazırlayıp WhatsApp'tan gönderiyoruz.
 3. Beğendiğinizi seçiyorsunuz; hiçbirini beğenmezseniz 1 kez ücretsiz yeniden tasarlıyoruz.
 4. Tasarımı onayladığınızda baskıya başlıyoruz; kanvasınız kargoyla adresinize gönderilir.
 

@@ -3,7 +3,7 @@ import { GIZLI_PORTRE_SIZES, GIZLI_PORTRE_BASE_PRICE } from "@/lib/gizliPortre";
 
 export const STEPS = [
   { t: "Stilini ve ölçünü seç", d: "Beğendiğin çiçek stilini ve kanvas ölçünü seç, fotoğrafını yükle, ödemeni yap." },
-  { t: "Tasarımların gelsin", d: "Ödemenden sonra 2–3 saat içinde bu stilde 10–12 farklı tasarım hazırlayıp WhatsApp'tan gönderiyoruz." },
+  { t: "Tasarımların gelsin", d: "Ödemenden sonra 2–3 saat içinde (mesai saatlerinde) bu stilde 10–12 farklı tasarım hazırlayıp WhatsApp'tan gönderiyoruz." },
   { t: "Birini seç", d: "Beğendiğini seç; hiçbirini beğenmezsen 1 kez ücretsiz yeniden tasarlarız." },
   { t: "Kapına gelsin", d: "Tasarımı onayladığında baskıya başlarız; kanvasın 2–3 iş gününde kargoya verilir." },
 ];

@@ -48,6 +48,8 @@ describe("buildGizliPortreProduct", () => {
     expect(product.description).toContain("2–3 saat");
     expect(product.description).toMatch(/onayladığınızda baskıya/);
     expect(product.order_note).toContain("2–3 saat");
+    expect(product.order_note).toContain("mesai saatlerinde");
+    expect(product.description).toContain("mesai saatlerinde");
     expect(product.order_note).toMatch(/onayladığınızda baskıya/);
   });
 });
