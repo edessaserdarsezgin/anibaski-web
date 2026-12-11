@@ -55,6 +55,8 @@ export function notifyOrderCreated(params: {
   items: string;
   discountCode?: string | null;
   discountAmount?: number | null;
+  /** Ürünlerin sipariş sonrası notu (lib/orderNote); n8n mesajın kapanış satırı yerine yazar. */
+  orderNote?: string | null;
 }) {
   post({
     event: "order_created",
@@ -70,6 +72,7 @@ export function notifyOrderCreated(params: {
     ...(params.discountCode && params.discountAmount
       ? { discountCode: params.discountCode, discountAmount: params.discountAmount.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
       : {}),
+    ...(params.orderNote ? { orderNote: params.orderNote } : {}),
   });
 }
 

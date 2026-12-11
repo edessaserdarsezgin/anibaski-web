@@ -1,6 +1,10 @@
 import { Resend } from "resend";
 import { signUploadedImages } from "@/lib/uploads";
 
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 function getResend() {
   return new Resend(process.env.RESEND_API_KEY);
 }
@@ -30,13 +34,15 @@ type Params = {
   };
   discountCode?: string | null;
   discountAmount?: number | null;
+  /** Müşteriye gösterilen sipariş sonrası not (lib/orderNote). */
+  orderNote?: string | null;
 };
 
 export async function sendOrderNotification(params: Params) {
   const adminEmail = process.env.ADMIN_EMAIL;
   if (!adminEmail || !process.env.RESEND_API_KEY) return;
 
-  const { orderId, customerEmail, customerName, items, subtotal, shippingFee, codFee, total, shippingAddress, discountCode, discountAmount } = params;
+  const { orderId, customerEmail, customerName, items, subtotal, shippingFee, codFee, total, shippingAddress, discountCode, discountAmount, orderNote } = params;
   const shortId = orderId.slice(0, 8).toUpperCase();
 
   const photoItems = items.filter(i => i.uploadedImages?.length > 0);
@@ -82,6 +88,11 @@ export async function sendOrderNotification(params: Params) {
     </div>
 
     <div style="padding:32px">
+      ${orderNote ? `
+      <div style="background:#fef6e7;border:1px solid #f2cc8f;border-radius:12px;padding:14px 16px;margin-bottom:24px">
+        <p style="margin:0 0 4px;font-size:13px;font-weight:700">📝 Müşteriye gösterilen not</p>
+        <p style="margin:0;font-size:13px;line-height:1.6;white-space:pre-line">${escapeHtml(orderNote)}</p>
+      </div>` : ""}
 
       <table style="width:100%;border-collapse:collapse;margin-bottom:24px">
         <thead>

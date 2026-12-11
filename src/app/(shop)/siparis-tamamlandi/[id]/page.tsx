@@ -5,6 +5,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getDeliveryDisplaySettings } from "@/lib/shipping";
 import CartClearer from "./CartClearer";
 import ShippingEstimate from "@/app/(shop)/urunler/[slug]/ShippingEstimate";
+import { collectOrderNotes } from "@/lib/orderNote";
 
 export const metadata = { title: "Siparişiniz Alındı", robots: { index: false, follow: false } };
 
@@ -27,7 +28,7 @@ export default async function SiparisTamamlandiPage({ params }: Props) {
   const [{ data: order }, shippingInfo, { data: creditGrant }] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, userId, status, total, subtotal, shippingFee, createdAt, paymentMethod, items:order_items(id, quantity, unitPrice, product:products(name, images, slug))")
+      .select("id, userId, status, total, subtotal, shippingFee, createdAt, paymentMethod, items:order_items(id, quantity, unitPrice, product:products(name, images, slug, order_note))")
       .eq("id", id)
       .single(),
     getDeliveryDisplaySettings(),
@@ -43,6 +44,8 @@ export default async function SiparisTamamlandiPage({ params }: Props) {
 
   const orderNo = order.id.slice(0, 8).toUpperCase();
   const isCod = order.paymentMethod === "cod";
+  const orderNote = collectOrderNotes((order.items ?? []).map((item) =>
+    (item.product as unknown as { order_note: string | null } | null)?.order_note));
 
   return (
     <>
@@ -88,6 +91,14 @@ export default async function SiparisTamamlandiPage({ params }: Props) {
             </p>
           )}
         </div>
+
+        {/* ── Ürünün sipariş sonrası notu (örn. Gizli Portre tasarım süreci) ─ */}
+        {orderNote && (
+          <div className="anim-up-3 flex items-start gap-3 bg-accent/15 border border-accent/40 rounded-2xl p-5 mb-5">
+            <span className="text-2xl shrink-0" aria-hidden="true">📝</span>
+            <p className="text-sm text-text leading-relaxed whitespace-pre-line">{orderNote}</p>
+          </div>
+        )}
 
         {/* ── AI kredi kazanımı (yalnız grant oluştuysa) ─ */}
         {creditGrant?.amount ? (

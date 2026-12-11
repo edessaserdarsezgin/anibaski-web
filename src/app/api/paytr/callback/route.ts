@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendOrderNotification } from "@/lib/email/orderNotification";
 import { notifyOrderCreated } from "@/lib/whatsapp/notify";
+import { collectOrderNotes } from "@/lib/orderNote";
 import { grantOrderCredits } from "@/lib/studioCredits";
 import crypto from "crypto";
 
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
 
       const [{ data: address }, { data: orderItems }, { data: profile }] = await Promise.all([
         adminClient.from("addresses").select("fullName, phone, address, district, city").eq("id", order.addressId).single(),
-        adminClient.from("order_items").select("quantity, unitPrice, uploadedImages, variantSelections, product:products(name)").eq("orderId", orderId),
+        adminClient.from("order_items").select("quantity, unitPrice, uploadedImages, variantSelections, product:products(name, order_note)").eq("orderId", orderId),
         adminClient.from("profiles").select("email, fullName, phone, phone_verified, notify_delivery_contact").eq("id", order.userId).single(),
       ]);
 
@@ -96,6 +97,11 @@ export async function POST(req: NextRequest) {
         return `• ${name}${variants}: ${priceStr}`;
       }).join("\n");
 
+      const orderNote = collectOrderNotes((orderItems ?? []).map((item) => {
+        const p = item.product as { order_note: string | null } | { order_note: string | null }[] | null;
+        return Array.isArray(p) ? p[0]?.order_note : p?.order_note;
+      }));
+
       const notifyPayload = {
         orderNo: orderId.slice(0, 8).toUpperCase(),
         subtotal: Number(order.subtotal),
@@ -104,6 +110,7 @@ export async function POST(req: NextRequest) {
         items: itemsText,
         discountCode: order.discount_code ?? null,
         discountAmount: order.discount_amount ? Number(order.discount_amount) : null,
+        orderNote,
       };
 
       const recipients = new Set<string>();
@@ -133,6 +140,7 @@ export async function POST(req: NextRequest) {
           shippingAddress: address ?? { fullName: "", phone: "", address: "", district: "", city: "" },
           discountCode: order.discount_code ?? null,
           discountAmount: order.discount_amount ? Number(order.discount_amount) : null,
+          orderNote,
         }).catch((err) => console.error("[orderNotification]", err));
       }
     }

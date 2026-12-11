@@ -160,6 +160,7 @@ export default function YeniUrunPage() {
       discount_ends_at: localInputToIso(form.get("discount_ends_at") as string),
       is_featured: form.get("is_featured") === "on",
       cod_allowed: form.get("cod_allowed") === "on",
+      order_note: String(form.get("order_note") ?? "").trim() || null,
       ...dimensions,
     };
 
@@ -317,6 +318,11 @@ export default function YeniUrunPage() {
           Kapıda ödeme kabul edilir
           <span className="font-normal text-xs text-text-light">(kişiye özel/pahalı üründe kapatın)</span>
         </label>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-semibold text-text">Sipariş sonrası not <span className="font-normal text-xs text-text-light">(isteğe bağlı)</span></label>
+          <textarea name="order_note" rows={2} className={`${inputCls} resize-none`} placeholder="Örn. Tasarımlarınız 2–3 saat içinde WhatsApp'tan gönderilecek." />
+          <p className="text-xs text-text-light">Sipariş verildikten sonra müşteriye WhatsApp mesajında ve sipariş tamamlandı sayfasında gösterilir. Boş bırakılırsa genel metin kullanılır.</p>
+        </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-text">Açıklama</label>
           <textarea name="description" rows={3} className={`${inputCls} resize-none`} placeholder="Ürün açıklaması..." />

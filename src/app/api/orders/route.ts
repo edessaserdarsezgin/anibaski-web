@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { sendOrderNotification } from "@/lib/email/orderNotification";
 import { notifyOrderCreated } from "@/lib/whatsapp/notify";
+import { collectOrderNotes } from "@/lib/orderNote";
 import { getShippingSettings } from "@/lib/shipping";
 import { computeItemUnitPrice, type DiscountFields } from "@/lib/pricing";
 import { getActiveItemPromotions, getActiveCartAutoPromotions, validateCoupon, getDiscountStacking } from "@/lib/promotions";
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
   )];
 
   const [{ data: products }, { data: variants }] = await Promise.all([
-    adminDb.from("products").select('id, name, basePrice, "categoryId", discount_percent, discount_starts_at, discount_ends_at, isActive, cod_allowed').in("id", productIds),
+    adminDb.from("products").select('id, name, basePrice, "categoryId", discount_percent, discount_starts_at, discount_ends_at, isActive, cod_allowed, order_note').in("id", productIds),
     variantIds.length
       ? adminDb.from("product_variants").select("id, productId, priceAddon").in("id", variantIds)
       : Promise.resolve({ data: [] as { id: string; productId: string; priceAddon: number }[] }),
@@ -201,6 +202,9 @@ export async function POST(req: NextRequest) {
       return `• ${name}${variants}: ${priceStr}`;
     }).join("\n");
 
+    const orderNote = collectOrderNotes(computedItems.map((item) =>
+      (productMap.get(item.productId) as { order_note?: string | null } | undefined)?.order_note));
+
     const notifyPayload = {
       orderNo: order.id.slice(0, 8).toUpperCase(),
       subtotal,
@@ -210,6 +214,7 @@ export async function POST(req: NextRequest) {
       items: itemsText,
       discountCode: validatedCouponCode,
       discountAmount: discountAmount > 0 ? discountAmount : null,
+      orderNote,
     };
 
     const recipients = new Set<string>();
@@ -236,6 +241,7 @@ export async function POST(req: NextRequest) {
       shippingAddress: address ?? { fullName: "", phone: "", address: "", district: "", city: "" },
       discountCode: validatedCouponCode,
       discountAmount: discountAmount > 0 ? discountAmount : null,
+      orderNote,
     }).catch((err) => console.error("[orderNotification]", err));
   }
 

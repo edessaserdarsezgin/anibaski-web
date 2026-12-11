@@ -37,6 +37,7 @@ export default function UrunDuzenle() {
     discountPercent: "", discountStartsAt: "", discountEndsAt: "",
     isFeatured: false,
     codAllowed: true,
+    orderNote: "",
   });
   const [requiresPhotoUpload, setRequiresPhotoUpload] = useState(false);
   const [photoCount, setPhotoCount] = useState(1);
@@ -92,6 +93,7 @@ export default function UrunDuzenle() {
           discountEndsAt: isoToLocalInput(product.discount_ends_at ?? null),
           isFeatured: product.is_featured ?? false,
           codAllowed: product.cod_allowed !== false,
+          orderNote: product.order_note ?? "",
         });
         setImages(product.images ?? []);
         setRequiresPhotoUpload(!!product.requiresPhotoUpload);
@@ -199,7 +201,7 @@ export default function UrunDuzenle() {
     const res = await fetch(`/api/admin/products/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: form.name, slug: form.slug, basePrice: form.basePrice, categoryId: form.categoryId, description: form.description, metaTitle: form.metaTitle, metaDescription: form.metaDescription, images, specs: form.details.trim() ? { details: form.details.trim() } : null, requiresPhotoUpload, photoCount: requiresPhotoUpload ? photoCount : 1, mockupTemplateUrl: mockupTemplateUrl || null, discount_percent: form.discountPercent || null, discount_starts_at: localInputToIso(form.discountStartsAt), discount_ends_at: localInputToIso(form.discountEndsAt), is_featured: form.isFeatured, cod_allowed: form.codAllowed, ...dimensions }),
+      body: JSON.stringify({ name: form.name, slug: form.slug, basePrice: form.basePrice, categoryId: form.categoryId, description: form.description, metaTitle: form.metaTitle, metaDescription: form.metaDescription, images, specs: form.details.trim() ? { details: form.details.trim() } : null, requiresPhotoUpload, photoCount: requiresPhotoUpload ? photoCount : 1, mockupTemplateUrl: mockupTemplateUrl || null, discount_percent: form.discountPercent || null, discount_starts_at: localInputToIso(form.discountStartsAt), discount_ends_at: localInputToIso(form.discountEndsAt), is_featured: form.isFeatured, cod_allowed: form.codAllowed, order_note: form.orderNote.trim() || null, ...dimensions }),
     });
     if (!res.ok) {
       const data = await res.json();
@@ -353,6 +355,11 @@ export default function UrunDuzenle() {
               Kapıda ödeme kabul edilir
               <span className="font-normal text-xs text-text-light">(kişiye özel/pahalı üründe kapatın)</span>
             </label>
+          </div>
+          <div className="flex flex-col gap-1.5 col-span-2">
+            <label className="text-sm font-semibold text-text">Sipariş sonrası not <span className="font-normal text-xs text-text-light">(isteğe bağlı)</span></label>
+            <textarea value={form.orderNote} onChange={e => setForm(f => ({ ...f, orderNote: e.target.value }))} rows={2} className={`${inputCls} resize-none`} placeholder="Örn. Tasarımlarınız 2–3 saat içinde WhatsApp'tan gönderilecek." />
+            <p className="text-xs text-text-light">Sipariş verildikten sonra müşteriye WhatsApp mesajında ve sipariş tamamlandı sayfasında gösterilir. Boş bırakılırsa genel metin kullanılır.</p>
           </div>
           <div className="flex flex-col gap-1.5 col-span-2">
             <label className="text-sm font-semibold text-text">Açıklama</label>
