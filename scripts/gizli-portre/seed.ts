@@ -2,7 +2,9 @@
 // enjekte edilir (testte sahte depo). Gerçek bağlantı: urunleri_olustur.ts.
 //
 // Güvenlik: önce TÜM görsellerin varlığı denetlenir; eksik varsa hiçbir şey yazılmaz.
-// İdempotent: slug'ı zaten olan ürün atlanır (koleksiyon da yeniden oluşturulmaz).
+// İdempotent: slug'ı zaten olan ürün atlanır (koleksiyon da yeniden oluşturulmaz). Ürün eklendikten
+// sonraki adım başarısız olursa ürün silinir — yoksa tekrar çalıştırma onu "var" sayıp seçeneksiz bırakırdı.
+// Koleksiyon PASİF oluşur: ürünler açılırken admin'den o da açılır (yoksa boş koleksiyon sitede görünürdü).
 
 import {
   GIZLI_PORTRE_STYLES,
@@ -17,6 +19,8 @@ export type SeedRepo = {
   insertProduct(row: Record<string, unknown>): Promise<string>;
   insertVariants(rows: Record<string, unknown>[]): Promise<void>;
   linkToCollection(collectionId: string, productId: string, position: number): Promise<void>;
+  /** Ara adım başarısız olursa yarım kalan ürünü geri almak için (seçenekler/bağlar FK ile ya da hiç oluşmadı). */
+  deleteProduct(productId: string): Promise<void>;
 };
 
 export type SeedDeps = {
@@ -44,7 +48,7 @@ export async function seedGizliPortre(
       name: "Gizli Portre",
       slug: GIZLI_PORTRE_COLLECTION_SLUG,
       description: "Fotoğrafınızdaki yüzün çiçek tablosuna gizlendiği kişiye özel kanvas tablolar.",
-      is_active: true,
+      is_active: false,
       show_on_home: false,
     });
   }
@@ -61,8 +65,13 @@ export async function seedGizliPortre(
     const images = [];
     for (const p of imagePaths(style.slug)) images.push(await deps.uploadImage(p));
     const productId = await deps.repo.insertProduct({ ...product, images });
-    await deps.repo.insertVariants(variants.map((v) => ({ ...v, productId })));
-    await deps.repo.linkToCollection(collectionId as string, productId, position);
+    try {
+      await deps.repo.insertVariants(variants.map((v) => ({ ...v, productId })));
+      await deps.repo.linkToCollection(collectionId as string, productId, position);
+    } catch (e) {
+      await deps.repo.deleteProduct(productId);
+      throw e;
+    }
   }
 
   return { created, skipped };

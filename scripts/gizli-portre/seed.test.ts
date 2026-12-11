@@ -14,6 +14,7 @@ function fakeRepo() {
     insertProduct: vi.fn(async (row) => { products.set(row.slug as string, row); return `p-${row.slug}`; }),
     insertVariants: vi.fn(async (rows) => { variants.push(...rows); }),
     linkToCollection: vi.fn(async (collectionId, productId, position) => { links.push({ collectionId, productId, position }); }),
+    deleteProduct: vi.fn(async (id: string) => { products.delete(id.replace(/^p-/, "")); }),
   };
   return { repo, products, variants, links };
 }
@@ -67,5 +68,21 @@ describe("seedGizliPortre", () => {
     expect(f.repo.insertProduct).not.toHaveBeenCalled();
     expect(f.repo.createCollection).not.toHaveBeenCalled();
     expect(d.uploadImage).not.toHaveBeenCalled();
+  });
+
+  it("ara adım başarısız olursa yarım ürünü siler, tekrar çalıştırma onu yeniden oluşturur", async () => {
+    const f = fakeRepo();
+    (f.repo.insertVariants as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("ağ hatası"));
+    await expect(seedGizliPortre(deps(f.repo), { dryRun: false })).rejects.toThrow("ağ hatası");
+    expect(f.repo.deleteProduct).toHaveBeenCalledWith("p-gizli-portre-hollanda-buketi");
+    expect(f.products.has("gizli-portre-hollanda-buketi")).toBe(false);
+    const r = await seedGizliPortre(deps(f.repo), { dryRun: false });
+    expect(r.created).toContain("Gizli Portre — Hollanda Buketi");
+  });
+
+  it("koleksiyon pasif oluşturulur (ürünler açılmadan sitede görünmesin)", async () => {
+    const f = fakeRepo();
+    await seedGizliPortre(deps(f.repo), { dryRun: false });
+    expect(f.repo.createCollection).toHaveBeenCalledWith(expect.objectContaining({ is_active: false }));
   });
 });

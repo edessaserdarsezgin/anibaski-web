@@ -3,7 +3,7 @@
 //   npx tsx --env-file=.env.local scripts/gizli-portre/urunleri_olustur.ts          # deneme: ne oluşacağını yazar
 //   npx tsx --env-file=.env.local scripts/gizli-portre/urunleri_olustur.ts --apply  # yazar
 //
-// Ürünler PASİF oluşur (isActive=false): admin panelinden kontrol edip açın.
+// Ürünler ve "Gizli Portre" koleksiyonu PASİF oluşur: admin panelinden kontrol edip ikisini de açın.
 // Önbellek TTL'i dolunca (birkaç dakika) vitrinde görünür.
 
 import fs from "node:fs";
@@ -45,6 +45,11 @@ const repo: SeedRepo = {
       await db.from("collection_products").insert({ collection_id: collectionId, product_id: productId, position }),
       "koleksiyon bağı eklenemedi",
     );
+  },
+  async deleteProduct(productId) {
+    await db.from("product_variants").delete().eq("productId", productId);
+    await db.from("collection_products").delete().eq("product_id", productId);
+    must(await db.from("products").delete().eq("id", productId), "yarım ürün silinemedi");
   },
 };
 

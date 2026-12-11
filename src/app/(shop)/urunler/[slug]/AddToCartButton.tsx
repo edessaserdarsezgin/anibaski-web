@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { syncCartSnapshot } from "@/hooks/useCart";
 import { applyDiscount } from "@/lib/pricing";
+import { defaultVariantSelections } from "@/lib/variants";
 
 type VariantItem = { id: string; label: string; value: string; priceAddon: number };
 type VariantGroup = { type: string; items: VariantItem[] };
@@ -26,7 +27,7 @@ type Props = {
 
 export default function AddToCartButton({ isLoggedIn, product, variantGroups, discountPercent = 0, salePrice }: Props) {
   const router = useRouter();
-  const [selected, setSelected] = useState<Record<string, VariantItem>>({});
+  const [selected, setSelected] = useState<Record<string, VariantItem>>(() => defaultVariantSelections(variantGroups));
   const [quantity, setQuantity] = useState(1);
   const [showModal, setShowModal] = useState(false);
 
