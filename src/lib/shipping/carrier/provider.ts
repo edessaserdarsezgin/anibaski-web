@@ -5,6 +5,7 @@
 // fabrikaya bir satır eklemek. dispatch.ts ve çağıranları DEĞİŞMEZ.
 
 import type { CarrierId, ShipmentRequest, Shipment, ShipmentStatus } from "./types";
+import { createNavlungoProvider, navlungoConfigFromEnv } from "./navlungo";
 
 /**
  * Bir taşıyıcı API'sinin bize verebileceği yetenekler.
@@ -42,13 +43,20 @@ export class CarrierError extends Error {
  * createShipment çağrıldığında fırlatmak zorunda kalır ve arayüz yalan söyler.
  *
  * Bir taşıyıcı adaptörü yazıldığında buraya tek bir case eklenir.
+ *
+ * Sağlayıcı seçilmiş ama yapılandırması eksikse CONFIG hatası fırlar: yanlış
+ * yapılandırma manuel moda sessizce düşmemeli. Örnek tekildir — token önbelleği
+ * istekler arasında korunsun diye.
  */
+let navlungo: CarrierProvider | null = null;
+
 export function getCarrierProvider(): CarrierProvider | null {
   const configured = process.env.SHIPPING_CARRIER?.trim();
   if (!configured || configured === "manual") return null;
 
   switch (configured) {
-    // case "aras": return arasProvider;   ← adaptör yazıldığında açılacak
+    case "navlungo":
+      return (navlungo ??= createNavlungoProvider(navlungoConfigFromEnv()));
     default:
       return null;
   }

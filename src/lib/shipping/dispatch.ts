@@ -63,7 +63,7 @@ export async function recordShipment(
     throw new CarrierError("VALIDATION", `Tanınmayan taşıyıcı: ${shipment.carrier}`);
   }
 
-  const url = trackingUrl(shipment.carrier, code);
+  const url = shipment.trackingUrl ?? trackingUrl(shipment.carrier, code);
 
   // shipment_id/label_url yalnız dolu olduklarında yazılır: manuel giriş ikisini de
   // her zaman null yollar — koşulsuz yazsaydık, bir taşıyıcı adaptörü bağlandığında

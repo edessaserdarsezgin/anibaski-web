@@ -40,6 +40,9 @@ export type Shipment = {
   trackingCode: string;
   /** Etiket (PDF) bağlantısı; manuel girişte null. */
   labelUrl: string | null;
+  /** Sağlayıcının verdiği takip sayfası (agregatörler her taşıyıcı için tek link verir).
+   *  Yoksa registry şablonundan kurulur. */
+  trackingUrl?: string | null;
 };
 
 /**
