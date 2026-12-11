@@ -74,6 +74,7 @@ function WaButton({ href, className = "" }: { href: string; className?: string }
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      data-umami-event="gizli-portre-whatsapp"
       className={`inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-full transition-colors ${className}`}
     >
       WhatsApp&apos;tan Yaz

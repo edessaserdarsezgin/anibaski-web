@@ -65,6 +65,11 @@ export default function GizlilikPage() {
         Web sitemizde zorunlu çerezler (oturum, güvenlik), tercih çerezleri ve analitik çerezler kullanılmaktadır.
         Çerez tercihlerinizi site alt kısmındaki banner üzerinden yönetebilirsiniz.
       </p>
+      <p>
+        Ziyaret istatistikleri (hangi sayfaların ne sıklıkla görüntülendiği) kendi sunucumuzda çalışan,
+        çerez kullanmayan Umami aracıyla isimsiz olarak ölçülür; bu veriler kimliğinizle ilişkilendirilmez
+        ve üçüncü kişilerle paylaşılmaz.
+      </p>
 
       <h2>8. KVKK Kapsamındaki Haklarınız</h2>
       <p>KVKK&apos;nın 11. maddesi uyarınca aşağıdaki haklara sahipsiniz:</p>
