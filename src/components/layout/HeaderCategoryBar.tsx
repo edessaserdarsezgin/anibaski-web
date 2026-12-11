@@ -50,6 +50,9 @@ export default function HeaderCategoryBar({ categories }: { categories: MenuCate
         <Link href="/kategoriler/hazir-urunler" className={`${link} text-text hover:text-primary hover:bg-white`}>
           Hazır Ürünler
         </Link>
+        <Link href="/gizli-portre" className={`${link} text-primary hover:text-primary-hover hover:bg-white`}>
+          Gizli Portre
+        </Link>
 
         {categories.map((cat) => {
           if (cat.children.length === 0) {

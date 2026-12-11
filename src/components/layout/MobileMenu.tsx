@@ -92,6 +92,13 @@ export default function MobileMenu({ isAdmin, categories = [] }: Props) {
                 Hazır Ürünler
               </Link>
               <Link
+                href="/gizli-portre"
+                onClick={() => setOpen(false)}
+                className="py-3 text-sm font-semibold text-primary hover:text-primary/80 transition-colors border-b border-border"
+              >
+                Gizli Portre
+              </Link>
+              <Link
                 href="/urun-rehberi"
                 onClick={() => setOpen(false)}
                 className="py-3 text-sm font-semibold text-text hover:text-primary transition-colors border-b border-border"
