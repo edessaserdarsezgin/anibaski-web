@@ -54,16 +54,21 @@ export type GizliPortreProductRow = {
   weight_kg: number;
   metaTitle: string;
   metaDescription: string;
+  order_note: string;
 };
+
+/** Sipariş sonrası WhatsApp mesajı + sipariş tamamlandı sayfasında gösterilen not (products.order_note). */
+export const GIZLI_PORTRE_ORDER_NOTE =
+  "Tasarımlarınız 2–3 saat içinde hazırlanıp WhatsApp'tan gönderilecek. Beğendiğiniz tasarımı onayladığınızda baskıya başlıyoruz.";
 
 function description(styleName: string): string {
   return `Fotoğrafınızdaki yüz, uzaktan bakınca beliren gizli bir portre olarak ${styleName} çiçek tablosuna işlenir; yakından bakınca yalnızca çiçekleri görürsünüz.
 
 Nasıl çalışır?
 1. Ölçünüzü seçin ve fotoğrafınızı yükleyin (yüzün net ve aydınlık olduğu bir fotoğraf en iyi sonucu verir).
-2. Ödemeniz onaylanınca size bu stilde 10–12 farklı tasarım hazırlayıp WhatsApp'tan gönderiyoruz.
+2. Ödemeniz onaylandıktan sonra 2–3 saat içinde bu stilde 10–12 farklı tasarım hazırlayıp WhatsApp'tan gönderiyoruz.
 3. Beğendiğinizi seçiyorsunuz; hiçbirini beğenmezseniz 1 kez ücretsiz yeniden tasarlıyoruz.
-4. Seçtiğiniz tasarım kanvasa basılıp kargoyla adresinize gönderilir.
+4. Tasarımı onayladığınızda baskıya başlıyoruz; kanvasınız kargoyla adresinize gönderilir.
 
 Kişiye özel üretilen bir ürün olduğu için cayma hakkı kapsamı dışındadır.`;
 }
@@ -88,6 +93,7 @@ export function buildGizliPortreProduct(style: { slug: string; name: string }): 
       height_cm: 6,
       weight_kg: 1.5,
       metaTitle: `Gizli Portre Tablo — ${style.name} | Kişiye Özel Kanvas`,
+      order_note: GIZLI_PORTRE_ORDER_NOTE,
       metaDescription: `Fotoğrafınızdan ${style.name} çiçek tablosuna gizlenmiş portre. 40, 50, 60 cm kanvas, 10–12 tasarım seçeneği.`,
     },
     variants: GIZLI_PORTRE_SIZES.map((s) => ({ type: "Boyut" as const, ...s })),

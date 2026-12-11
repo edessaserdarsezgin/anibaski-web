@@ -43,4 +43,11 @@ describe("buildGizliPortreProduct", () => {
     expect(product.description).toContain("Orkide");
     expect(product.metaTitle).toContain("Orkide");
   });
+
+  it("tasarım süresi 2–3 saat, onaydan sonra baskı; sipariş sonrası not aynı sözü verir", () => {
+    expect(product.description).toContain("2–3 saat");
+    expect(product.description).toMatch(/onayladığınızda baskıya/);
+    expect(product.order_note).toContain("2–3 saat");
+    expect(product.order_note).toMatch(/onayladığınızda baskıya/);
+  });
 });

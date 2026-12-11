@@ -8,6 +8,8 @@ describe("Gizli Portre sayfa metinleri", () => {
     expect(text).toContain("10–12");
     expect(text).toContain("kargo");
     expect(text).not.toMatch(/dükkân/i);
+    expect(text).toContain("2–3 saat");
+    expect(text).toMatch(/onayladığında baskıya/);
   });
 
   it("aktif ürün yokken WhatsApp moduna düşer", () => {
