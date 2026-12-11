@@ -28,7 +28,7 @@ export const GIZLI_PORTRE_STYLES: { slug: string; name: string }[] = [
 export const GIZLI_PORTRE_COLLECTION_SLUG = "gizli-portre";
 
 const KANVAS_CATEGORY_ID = "7436b965-1653-471f-8f31-8521abc4ed15";
-const BASE_PRICE = 1900;
+export const GIZLI_PORTRE_BASE_PRICE = 1900;
 
 /** Yalnız kare ölçüler (dikdörtgen ertelendi). */
 export const GIZLI_PORTRE_SIZES = [
@@ -77,7 +77,7 @@ export function buildGizliPortreProduct(style: { slug: string; name: string }): 
       name: `Gizli Portre — ${style.name}`,
       slug: `gizli-portre-${style.slug}`,
       description: description(style.name),
-      basePrice: BASE_PRICE,
+      basePrice: GIZLI_PORTRE_BASE_PRICE,
       categoryId: KANVAS_CATEGORY_ID,
       requiresPhotoUpload: true,
       photoCount: 1,

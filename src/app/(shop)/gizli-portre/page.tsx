@@ -2,8 +2,11 @@ import Link from "next/link";
 import { getCompanyInfo } from "@/lib/company";
 import { pageMetadata } from "@/lib/seo";
 import { waLink } from "@/lib/phone";
-import { GIZLI_PORTRE_STYLES } from "@/lib/gizliPortre";
+import { GIZLI_PORTRE_STYLES, GIZLI_PORTRE_COLLECTION_SLUG } from "@/lib/gizliPortre";
+import { getCollectionBySlug, getCollectionProducts } from "@/lib/collections";
+import ProductCard from "@/components/product/ProductCard";
 import PortraitCard from "./PortraitCard";
+import { STEPS, PRICES, vitrinMode } from "./content";
 
 export function generateMetadata() {
   return pageMetadata("/gizli-portre");
@@ -28,20 +31,6 @@ const EXAMPLES = [
 const CATALOG: [string, string][] = GIZLI_PORTRE_STYLES.map((s) => [s.slug, s.name]);
 
 
-const STEPS = [
-  { t: "Fotoğrafını gönder", d: "WhatsApp'tan yaz ya da fotoğrafını dükkâna getir." },
-  { t: "Stilini seç", d: "Çiçek ve renk stillerimizden sana en yakın olanı birlikte seçelim." },
-  { t: "Tasarımını seç", d: "Sana 4–6 tasarım hazırlıyoruz. Beğenmezsen 1 kez ücretsiz yeniden yaparız." },
-  { t: "Teslim al", d: "Kanvas tablonu dükkândan teslim al." },
-];
-
-// Kanvas fiyatları (Serdar, 9 Ara 2026)
-const PRICES: [string, string][] = [
-  ["40 × 40 cm", "1.900 TL"],
-  ["50 × 50 cm", "2.400 TL"],
-  ["60 × 60 cm", "2.900 TL"],
-];
-
 const PHOTO_TIPS = [
   "Yüz net ve önden çekilmiş olsun",
   "Işık iyi olsun, yüzde sert gölge olmasın",
@@ -50,16 +39,28 @@ const PHOTO_TIPS = [
   "Telefonun orijinal fotoğrafını gönder; WhatsApp'ta “belge olarak” gönderirsen sıkıştırılmaz",
 ];
 
-function WaButton({ href, className = "" }: { href: string; className?: string }) {
+const BTN_PRIMARY = "inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-full transition-colors";
+const BTN_SECONDARY = "inline-flex items-center justify-center gap-2 px-6 py-3 border border-border hover:border-primary text-text text-sm font-semibold rounded-full transition-colors";
+
+/** Ürünler satıştayken ikincil "Soru sor", değilken birincil "WhatsApp'tan Yaz". */
+function WaButton({ href, secondary = false }: { href: string; secondary?: boolean }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       data-umami-event="gizli-portre-whatsapp"
-      className={`inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-full transition-colors ${className}`}
+      className={secondary ? BTN_SECONDARY : BTN_PRIMARY}
     >
-      WhatsApp&apos;tan Yaz
+      {secondary ? "WhatsApp'tan Soru Sor" : "WhatsApp'tan Yaz"}
+    </a>
+  );
+}
+
+function OrderButton() {
+  return (
+    <a href="#siparis" data-umami-event="gizli-portre-stil-sec" className={BTN_PRIMARY}>
+      Stilini Seç, Sipariş Ver
     </a>
   );
 }
@@ -68,6 +69,10 @@ export default async function GizliPortrePage() {
   const c = await getCompanyInfo();
   const wa = c.supportPhone || c.phone;
   const waHref = wa ? waLink(wa, WA_TEXT) : "/iletisim";
+
+  const collection = await getCollectionBySlug(GIZLI_PORTRE_COLLECTION_SLUG);
+  const products = collection ? await getCollectionProducts(collection.id) : [];
+  const mode = vitrinMode(products.length);
 
   return (
     <div className="max-w-6xl mx-auto px-6 md:px-8 py-12">
@@ -84,8 +89,8 @@ export default async function GizliPortrePage() {
             sevdiğin kişinin portresi beliriyor. Senin fotoğrafından, sana özel üretilir. Tek kişi, çift ya da 3 kişilik aile olabilir.
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <WaButton href={waHref} />
-            <span className="text-sm text-text-light">Kanvas tablo {PRICES[0][1]}&apos;den · 2–3 günde teslim</span>
+            {mode === "products" ? <><OrderButton /><WaButton href={waHref} secondary /></> : <WaButton href={waHref} />}
+            <span className="text-sm text-text-light">Kanvas tablo {PRICES[0][1]}&apos;den · kargoyla kapına</span>
           </div>
         </div>
         <PortraitCard slug={HERO.slug} caption={HERO.caption} priority />
@@ -134,10 +139,26 @@ export default async function GizliPortrePage() {
         </ol>
       </section>
 
+      {/* Sipariş: ürün vitrini (satıştayken) */}
+      {mode === "products" && (
+        <section id="siparis" className="mb-20 scroll-mt-28">
+          <h2 className="font-serif text-3xl text-text mb-2">Stilini Seç ve Sipariş Ver</h2>
+          <p className="text-text-light mb-8">
+            Stili seç, ürün sayfasında ölçünü belirle ve fotoğrafını yükle. Ödemeden sonra tasarımların WhatsApp&apos;tan gelir.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+            {products.map((product) => {
+              const productTags = product.productTags as unknown as { tagId: string; position: string; tag: { name: string; color: string } }[] | null;
+              return <ProductCard key={product.id} product={{ ...product, basePrice: Number(product.basePrice), productTags }} />;
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Ölçü ve fiyat */}
       <section className="mb-20">
         <h2 className="font-serif text-3xl text-text mb-2">Ölçü ve Fiyat</h2>
-        <p className="text-text-light mb-8">Kanvas tablo, germe kasnak üzerinde. Fotoğraftan teslime 2–3 gün.</p>
+        <p className="text-text-light mb-8">Kanvas tablo, germe kasnak üzerinde. Tasarımını seçtikten sonra 2–3 iş gününde kargoya verilir.</p>
         <div className="grid sm:grid-cols-3 gap-4">
           {PRICES.map(([size, price]) => (
             <div key={size} className="bg-white rounded-2xl border border-border p-6 text-center">
@@ -164,18 +185,12 @@ export default async function GizliPortrePage() {
         <div className="bg-white rounded-2xl border border-border p-6">
           <h2 className="font-serif text-2xl text-text mb-4">Teslimat</h2>
           <p className="text-sm text-text-light mb-3">
-            <strong className="text-text">Kanvas tablo</strong> olarak teslim ediyoruz. Hazırlık süresi 2–3 gün. Kanvas tablolar şimdilik yalnızca dükkândan teslim alınabilir.
+            <strong className="text-text">Kanvas tablo</strong> olarak, özenle paketlenip kargoyla gönderiyoruz.
+            Tasarımını seçtikten sonra 2–3 iş gününde kargoya verilir.
           </p>
-          {c.address && (
-            <p className="text-sm text-text-light mb-1">
-              <span className="font-semibold text-text">Adres:</span> {c.address}
-            </p>
-          )}
-          {c.workingHours && (
-            <p className="text-sm text-text-light">
-              <span className="font-semibold text-text">Çalışma saatleri:</span> {c.workingHours}
-            </p>
-          )}
+          <p className="text-sm text-text-light">
+            Ödeme kartla, sipariş sırasında alınır. Kişiye özel üretildiği için kapıda ödeme yoktur.
+          </p>
         </div>
       </section>
 
@@ -190,15 +205,25 @@ export default async function GizliPortrePage() {
           .
         </p>
         <p>
-          <strong className="text-text">Kişiye özel üretim:</strong> Her tablo senin fotoğrafından özel olarak üretilir.
+          <strong className="text-text">Kişiye özel üretim:</strong> Her tablo senin fotoğrafından özel olarak üretilir;
+          bu nedenle cayma hakkı kapsamı dışındadır. Tasarımların hiçbirini beğenmezsen 1 kez ücretsiz yeniden tasarlarız.
         </p>
       </section>
 
       {/* Kapanış CTA */}
       <section className="text-center">
         <h2 className="font-serif text-3xl text-text mb-3">Kendi gizli portreni yaptıralım</h2>
-        <p className="text-text-light mb-6">Fotoğrafını WhatsApp&apos;tan gönder ya da dükkâna uğra.</p>
-        <WaButton href={waHref} />
+        {mode === "products" ? (
+          <>
+            <p className="text-text-light mb-6">Stilini seç, fotoğrafını yükle; tasarımların WhatsApp&apos;tan gelsin.</p>
+            <div className="flex flex-wrap justify-center gap-4"><OrderButton /><WaButton href={waHref} secondary /></div>
+          </>
+        ) : (
+          <>
+            <p className="text-text-light mb-6">Fotoğrafını WhatsApp&apos;tan gönder, birlikte stilini seçelim.</p>
+            <WaButton href={waHref} />
+          </>
+        )}
       </section>
     </div>
   );
