@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCompanyInfo } from "@/lib/company";
 import { pageMetadata } from "@/lib/seo";
 import { waLink } from "@/lib/phone";
+import { GIZLI_PORTRE_STYLES } from "@/lib/gizliPortre";
 import PortraitCard from "./PortraitCard";
 
 export function generateMetadata() {
@@ -23,27 +24,8 @@ const EXAMPLES = [
   { slug: "serdar8__orkide-gri-lapis", caption: "Orkide · aile" },
 ];
 
-// Stil kataloğu: 18 stil, hepsi aynı fotoğraftan (illusion 2026-12-01_<stil> işleri; her stilde yüzü en iyi okunan tasarım)
-const CATALOG: [string, string][] = [
-  ["hollanda-buketi", "Hollanda Buketi"],
-  ["kizil-sakayik", "Kızıl Şakayık"],
-  ["koyu-sakayik", "Koyu Şakayık"],
-  ["gul-buketi", "Gül Buketi"],
-  ["beyaz-zarafet", "Beyaz Zarafet"],
-  ["krem-seftali-mavi", "Krem Şeftali Mavi"],
-  ["lacivert-buket", "Lacivert Buket"],
-  ["ortanca", "Ortanca"],
-  ["orkide", "Orkide"],
-  ["leylak", "Leylak"],
-  ["sumbul", "Sümbül"],
-  ["menekse-bahcesi", "Menekşe Bahçesi"],
-  ["lale-buketi", "Lale Buketi"],
-  ["kir-cicekleri", "Kır Çiçekleri"],
-  ["aycicegi", "Ayçiçeği"],
-  ["amber-isigi", "Amber Işığı"],
-  ["sonbahar", "Sonbahar"],
-  ["soft-barok-karisik", "Soft Barok"],
-];
+// Stil kataloğu: stil listesi lib/gizliPortre.ts'te (ürünlerle ortak tek kaynak)
+const CATALOG: [string, string][] = GIZLI_PORTRE_STYLES.map((s) => [s.slug, s.name]);
 
 
 const STEPS = [

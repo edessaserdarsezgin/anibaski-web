@@ -1,0 +1,95 @@
+// src/lib/gizliPortre.ts — Gizli Portre stilleri ve ürün verisi. TEK kaynak:
+// /gizli-portre sayfası (katalog) ve scripts/gizli-portre/urunleri_olustur.ts buradan okur.
+// Tasarım: docs/superpowers/specs/2026-12-11-gizli-portre-urunleri-design.md
+
+/** Stil adları illusion `tablo/stiller.py`'den; sıra = katalog ve koleksiyon sırası.
+ *  Görseller: public/gizli-portre/katalog/<slug>__normal.jpg (tablo) + <slug>__foto.jpg (orijinal). */
+export const GIZLI_PORTRE_STYLES: { slug: string; name: string }[] = [
+  { slug: "hollanda-buketi", name: "Hollanda Buketi" },
+  { slug: "kizil-sakayik", name: "Kızıl Şakayık" },
+  { slug: "koyu-sakayik", name: "Koyu Şakayık" },
+  { slug: "gul-buketi", name: "Gül Buketi" },
+  { slug: "beyaz-zarafet", name: "Beyaz Zarafet" },
+  { slug: "krem-seftali-mavi", name: "Krem Şeftali Mavi" },
+  { slug: "lacivert-buket", name: "Lacivert Buket" },
+  { slug: "ortanca", name: "Ortanca" },
+  { slug: "orkide", name: "Orkide" },
+  { slug: "leylak", name: "Leylak" },
+  { slug: "sumbul", name: "Sümbül" },
+  { slug: "menekse-bahcesi", name: "Menekşe Bahçesi" },
+  { slug: "lale-buketi", name: "Lale Buketi" },
+  { slug: "kir-cicekleri", name: "Kır Çiçekleri" },
+  { slug: "aycicegi", name: "Ayçiçeği" },
+  { slug: "amber-isigi", name: "Amber Işığı" },
+  { slug: "sonbahar", name: "Sonbahar" },
+  { slug: "soft-barok-karisik", name: "Soft Barok" },
+];
+
+export const GIZLI_PORTRE_COLLECTION_SLUG = "gizli-portre";
+
+const KANVAS_CATEGORY_ID = "7436b965-1653-471f-8f31-8521abc4ed15";
+const BASE_PRICE = 1900;
+
+/** Yalnız kare ölçüler (dikdörtgen ertelendi). */
+export const GIZLI_PORTRE_SIZES = [
+  { label: "40 × 40 cm", value: "40x40", priceAddon: 0 },
+  { label: "50 × 50 cm", value: "50x50", priceAddon: 500 },
+  { label: "60 × 60 cm", value: "60x60", priceAddon: 1000 },
+];
+
+export type GizliPortreProductRow = {
+  name: string;
+  slug: string;
+  description: string;
+  basePrice: number;
+  categoryId: string;
+  requiresPhotoUpload: boolean;
+  photoCount: number;
+  cod_allowed: boolean;
+  isActive: boolean;
+  // Desi ölçüsü ürün düzeyinde: 60×60 kanvasın paketli hali (küçük boylarda desi biraz fazla).
+  length_cm: number;
+  width_cm: number;
+  height_cm: number;
+  weight_kg: number;
+  metaTitle: string;
+  metaDescription: string;
+};
+
+function description(styleName: string): string {
+  return `Fotoğrafınızdaki yüz, uzaktan bakınca beliren gizli bir portre olarak ${styleName} çiçek tablosuna işlenir; yakından bakınca yalnızca çiçekleri görürsünüz.
+
+Nasıl çalışır?
+1. Ölçünüzü seçin ve fotoğrafınızı yükleyin (yüzün net ve aydınlık olduğu bir fotoğraf en iyi sonucu verir).
+2. Ödemeniz onaylanınca size bu stilde 10–12 farklı tasarım hazırlayıp WhatsApp'tan gönderiyoruz.
+3. Beğendiğinizi seçiyorsunuz; hiçbirini beğenmezseniz 1 kez ücretsiz yeniden tasarlıyoruz.
+4. Seçtiğiniz tasarım kanvasa basılıp kargoyla adresinize gönderilir.
+
+Kişiye özel üretilen bir ürün olduğu için cayma hakkı kapsamı dışındadır.`;
+}
+
+export function buildGizliPortreProduct(style: { slug: string; name: string }): {
+  product: GizliPortreProductRow;
+  variants: { type: "Boyut"; label: string; value: string; priceAddon: number }[];
+} {
+  return {
+    product: {
+      name: `Gizli Portre — ${style.name}`,
+      slug: `gizli-portre-${style.slug}`,
+      description: description(style.name),
+      basePrice: BASE_PRICE,
+      categoryId: KANVAS_CATEGORY_ID,
+      requiresPhotoUpload: true,
+      photoCount: 1,
+      cod_allowed: false,
+      isActive: false,
+      length_cm: 62,
+      width_cm: 62,
+      height_cm: 6,
+      weight_kg: 1.5,
+      metaTitle: `Gizli Portre Tablo — ${style.name} | Kişiye Özel Kanvas`,
+      metaDescription: `Fotoğrafınızdan ${style.name} çiçek tablosuna gizlenmiş portre. 40, 50, 60 cm kanvas, 10–12 tasarım seçeneği.`,
+    },
+    variants: GIZLI_PORTRE_SIZES.map((s) => ({ type: "Boyut" as const, ...s })),
+  };
+}
