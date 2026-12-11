@@ -15,7 +15,7 @@ export async function GET() {
 
   if (error || !data) {
     return NextResponse.json({
-      shippingFee: 49, freeShippingThreshold: 500, codFee: 30,
+      shippingFee: 49, freeShippingThreshold: 500, codFee: 30, codEnabled: true,
       productionTime: "2–3 iş günü", shippingTime: "1–3 iş günü",
       orderCutoffNote: "Siparişler hafta içi 14:00'a kadar verilirse aynı gün üretime alınır.",
       dispatchCutoffHour: 14, dispatchBusinessDays: 0,
@@ -27,6 +27,7 @@ export async function GET() {
     shippingFee: Number(data.shipping_fee),
     freeShippingThreshold: Number(data.free_shipping_threshold),
     codFee: Number(data.cod_fee),
+    codEnabled: data.cod_enabled !== false,
     productionTime: data.production_time?.trim() || "2–3 iş günü",
     shippingTime: data.shipping_time?.trim() || "1–3 iş günü",
     orderCutoffNote: data.order_cutoff_note?.trim() || "Siparişler hafta içi 14:00'a kadar verilirse aynı gün üretime alınır.",
@@ -44,7 +45,7 @@ export async function PATCH(req: Request) {
   if (!(await requireAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();
-  const { shippingFee, freeShippingThreshold, codFee, productionTime, shippingTime, orderCutoffNote, dispatchCutoffHour, dispatchBusinessDays, ramazanStart, ramazanEnd, kurbanStart, kurbanEnd, extraHolidays } = body;
+  const { shippingFee, freeShippingThreshold, codFee, codEnabled, productionTime, shippingTime, orderCutoffNote, dispatchCutoffHour, dispatchBusinessDays, ramazanStart, ramazanEnd, kurbanStart, kurbanEnd, extraHolidays } = body;
 
   // cutoff saat 0–23, iş günü 0–10 ile sınırla (0 = aynı gün; geçersiz girdi takvim hesabını bozmasın)
   const cutoffHour = Math.min(23, Math.max(0, Math.floor(Number(dispatchCutoffHour))));
@@ -68,6 +69,7 @@ export async function PATCH(req: Request) {
       shipping_fee: shippingFee,
       free_shipping_threshold: freeShippingThreshold,
       cod_fee: codFee,
+      cod_enabled: codEnabled !== false,
       production_time: (typeof productionTime === "string" && productionTime.trim()) ? productionTime.trim() : null,
       shipping_time: (typeof shippingTime === "string" && shippingTime.trim()) ? shippingTime.trim() : null,
       order_cutoff_note: (typeof orderCutoffNote === "string" && orderCutoffNote.trim()) ? orderCutoffNote.trim() : null,

@@ -159,6 +159,7 @@ export default function YeniUrunPage() {
       discount_starts_at: localInputToIso(form.get("discount_starts_at") as string),
       discount_ends_at: localInputToIso(form.get("discount_ends_at") as string),
       is_featured: form.get("is_featured") === "on",
+      cod_allowed: form.get("cod_allowed") === "on",
       ...dimensions,
     };
 
@@ -310,6 +311,11 @@ export default function YeniUrunPage() {
         <label className="flex items-center gap-2 text-sm font-semibold text-text">
           <input type="checkbox" name="is_featured" className="w-4 h-4 accent-primary" />
           Ana sayfada öne çıkar
+        </label>
+        <label className="flex items-center gap-2 text-sm font-semibold text-text">
+          <input type="checkbox" name="cod_allowed" defaultChecked className="w-4 h-4 accent-primary" />
+          Kapıda ödeme kabul edilir
+          <span className="font-normal text-xs text-text-light">(kişiye özel/pahalı üründe kapatın)</span>
         </label>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-text">Açıklama</label>

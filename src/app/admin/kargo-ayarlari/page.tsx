@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
 
-type Settings = { shippingFee: number; freeShippingThreshold: number; codFee: number; productionTime: string; shippingTime: string; orderCutoffNote: string; dispatchCutoffHour: number; dispatchBusinessDays: number; ramazanStart: string; ramazanEnd: string; kurbanStart: string; kurbanEnd: string; extraHolidays: string };
+type Settings = { shippingFee: number; freeShippingThreshold: number; codFee: number; codEnabled: boolean; productionTime: string; shippingTime: string; orderCutoffNote: string; dispatchCutoffHour: number; dispatchBusinessDays: number; ramazanStart: string; ramazanEnd: string; kurbanStart: string; kurbanEnd: string; extraHolidays: string };
 
 export default function KargoAyarlariPage() {
-  const [form, setForm] = useState<Settings>({ shippingFee: 49, freeShippingThreshold: 500, codFee: 30, productionTime: "", shippingTime: "", orderCutoffNote: "", dispatchCutoffHour: 14, dispatchBusinessDays: 0, ramazanStart: "", ramazanEnd: "", kurbanStart: "", kurbanEnd: "", extraHolidays: "" });
+  const [form, setForm] = useState<Settings>({ shippingFee: 49, freeShippingThreshold: 500, codFee: 30, codEnabled: true, productionTime: "", shippingTime: "", orderCutoffNote: "", dispatchCutoffHour: 14, dispatchBusinessDays: 0, ramazanStart: "", ramazanEnd: "", kurbanStart: "", kurbanEnd: "", extraHolidays: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
@@ -63,6 +63,16 @@ export default function KargoAyarlariPage() {
             className={inputCls}
           />
           <p className="text-xs text-text-light">Bu tutar ve üzerindeki siparişlerde kargo ücretsiz.</p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="flex items-center gap-2 text-sm font-semibold text-text">
+            <input type="checkbox" checked={form.codEnabled}
+              onChange={e => setForm(f => ({ ...f, codEnabled: e.target.checked }))}
+              className="w-4 h-4 accent-primary" />
+            Kapıda ödeme açık
+          </label>
+          <p className="text-xs text-text-light">Kapalıyken hiçbir siparişte kapıda ödeme sunulmaz. Ürün bazında kapatmak için ürün düzenleme sayfasını kullanın.</p>
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -165,7 +175,9 @@ export default function KargoAyarlariPage() {
             <p className="font-semibold text-text mb-1">Önizleme</p>
             <p>Kargo: <span className="text-text font-semibold">{form.shippingFee} ₺</span></p>
             <p>{form.freeShippingThreshold} ₺ üzeri: <span className="text-green-600 font-semibold">Ücretsiz kargo</span></p>
-            <p>Kapıda ödeme farkı: <span className="text-text font-semibold">+{form.codFee} ₺</span></p>
+            <p>Kapıda ödeme: {form.codEnabled
+              ? <span className="text-text font-semibold">+{form.codFee} ₺</span>
+              : <span className="text-red-600 font-semibold">Kapalı</span>}</p>
           </div>
           <button
             type="submit"

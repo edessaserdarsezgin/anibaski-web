@@ -6,6 +6,7 @@ import { getShippingSettings } from "@/lib/shipping";
 import { computeItemUnitPrice, type DiscountFields } from "@/lib/pricing";
 import { getActiveItemPromotions, getActiveCartAutoPromotions, validateCoupon, getDiscountStacking } from "@/lib/promotions";
 import { cartPromoAmount, isDateValid } from "@/lib/promotionsCalc";
+import { codAvailability } from "@/lib/cod";
 
 type IncomingItem = {
   productId: string;
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
   )];
 
   const [{ data: products }, { data: variants }] = await Promise.all([
-    adminDb.from("products").select('id, basePrice, "categoryId", discount_percent, discount_starts_at, discount_ends_at, isActive').in("id", productIds),
+    adminDb.from("products").select('id, name, basePrice, "categoryId", discount_percent, discount_starts_at, discount_ends_at, isActive, cod_allowed').in("id", productIds),
     variantIds.length
       ? adminDb.from("product_variants").select("id, productId, priceAddon").in("id", variantIds)
       : Promise.resolve({ data: [] as { id: string; productId: string; priceAddon: number }[] }),
@@ -92,6 +93,16 @@ export async function POST(req: NextRequest) {
 
   // Kargo + kapıda ödeme bedeli — ayarlardan (ücretsiz kargo eşiği indirim SONRASI hesaplanır, aşağıda)
   const ship = await getShippingSettings();
+  if (paymentMethod === "cod") {
+    const cod = codAvailability(
+      ship.codEnabled,
+      computedItems.map((it) => {
+        const p = productMap.get(it.productId) as { name?: string; cod_allowed?: boolean | null } | undefined;
+        return { name: p?.name ?? it.productName ?? "Ürün", cod_allowed: p?.cod_allowed ?? null };
+      }),
+    );
+    if (!cod.available) return NextResponse.json({ error: cod.reason }, { status: 400 });
+  }
   const codFee = paymentMethod === "cod" ? ship.codFee : 0;
 
   // Katman B — kupon (kod) vs sepet eşikli otomatik; müşteriye BÜYÜĞÜ uygulanır (çift indirim yok).

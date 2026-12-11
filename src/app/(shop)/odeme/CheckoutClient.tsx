@@ -171,6 +171,21 @@ export default function CheckoutClient({ initialAddresses, shippingFee: SHIPPING
   useEffect(() => {
     fetch("/api/promotions").then(r => r.json()).then(d => { setCartAutos(d.cartAutos ?? []); setStacking(!!d.stacking); }).catch(() => {});
   }, []);
+  // Kapıda ödeme sunulur mu (genel anahtar + sepetteki ürünler) — kural lib/cod.ts, sunucu da zorlar
+  const [cod, setCod] = useState<{ available: boolean; reason?: string }>({ available: true });
+  const productIdsKey = [...new Set(items.map(i => i.productId))].sort().join(",");
+  useEffect(() => {
+    if (!productIdsKey) return;
+    fetch("/api/cart/cod", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productIds: productIdsKey.split(",") }),
+    }).then(r => r.json()).then(d => {
+      setCod({ available: d.available !== false, reason: d.reason });
+      if (d.available === false) setPaymentMethod("credit_card");
+    }).catch(() => {});
+  }, [productIdsKey]);
+
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   // PayTR iframe'den gelen yükseklik mesajlarını dinle
@@ -430,7 +445,9 @@ export default function CheckoutClient({ initialAddresses, shippingFee: SHIPPING
               <div className="flex flex-col gap-3">
                 {[
                   { value: "credit_card", label: "Kredi / Banka Kartı", desc: "Güvenli ödeme altyapısı ile" },
-                  { value: "cod", label: "Kapıda Ödeme", desc: `+${COD_FEE.toLocaleString("tr-TR")} ₺ hizmet bedeli` },
+                  ...(cod.available
+                    ? [{ value: "cod", label: "Kapıda Ödeme", desc: `+${COD_FEE.toLocaleString("tr-TR")} ₺ hizmet bedeli` }]
+                    : []),
                 ].map(opt => (
                   <label key={opt.value}
                     className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-colors ${
@@ -450,6 +467,9 @@ export default function CheckoutClient({ initialAddresses, shippingFee: SHIPPING
                   </label>
                 ))}
               </div>
+              {!cod.available && cod.reason && (
+                <p className="mt-3 text-xs text-text-light">{cod.reason}</p>
+              )}
               {paymentMethod === "credit_card" && (
                 <div className="mt-4 p-4 rounded-xl bg-bg border border-border text-sm text-text-light text-center flex items-center justify-center gap-2">
                   <svg className="w-4 h-4 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>

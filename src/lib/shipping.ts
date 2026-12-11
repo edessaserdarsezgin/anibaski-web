@@ -8,6 +8,7 @@ export type ShippingSettings = {
   shippingFee: number;
   freeShippingThreshold: number;
   codFee: number;
+  codEnabled: boolean;           // kapıda ödeme genel anahtarı (ürün bazı: products.cod_allowed, bkz. lib/cod.ts)
   productionTime: string;
   shippingTime: string;
   orderCutoffNote: string;
@@ -39,6 +40,7 @@ type ShippingSettingsRow = {
   shipping_fee: unknown;
   free_shipping_threshold: unknown;
   cod_fee: unknown;
+  cod_enabled?: boolean | null;
   production_time?: string | null;
   shipping_time?: string | null;
   order_cutoff_note?: string | null;
@@ -69,6 +71,7 @@ export function parseShippingSettings(row: ShippingSettingsRow | null | undefine
     shippingFee: money(row.shipping_fee, "shipping_fee"),
     freeShippingThreshold: money(row.free_shipping_threshold, "free_shipping_threshold"),
     codFee: money(row.cod_fee, "cod_fee"),
+    codEnabled: row.cod_enabled !== false,
     productionTime: row.production_time?.trim() || SHIPPING_TEXT_DEFAULTS.productionTime,
     shippingTime: row.shipping_time?.trim() || SHIPPING_TEXT_DEFAULTS.shippingTime,
     orderCutoffNote: row.order_cutoff_note?.trim() || SHIPPING_TEXT_DEFAULTS.orderCutoffNote,
@@ -89,7 +92,7 @@ export const getShippingSettings = unstable_cache(
       const supabase = await createAdminClient();
       const { data, error } = await supabase
         .from("shipping_settings")
-        .select("shipping_fee, free_shipping_threshold, cod_fee, production_time, shipping_time, order_cutoff_note, dispatch_cutoff_hour, dispatch_business_days, ramazan_start, ramazan_end, kurban_start, kurban_end, extra_holidays")
+        .select("shipping_fee, free_shipping_threshold, cod_fee, cod_enabled, production_time, shipping_time, order_cutoff_note, dispatch_cutoff_hour, dispatch_business_days, ramazan_start, ramazan_end, kurban_start, kurban_end, extra_holidays")
         .eq("id", 1)
         .single();
       if (error) throw new ShippingSettingsError(`sorgu hatası: ${error.message}`);

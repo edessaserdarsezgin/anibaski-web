@@ -36,6 +36,7 @@ export default function UrunDuzenle() {
     metaTitle: "", metaDescription: "",
     discountPercent: "", discountStartsAt: "", discountEndsAt: "",
     isFeatured: false,
+    codAllowed: true,
   });
   const [requiresPhotoUpload, setRequiresPhotoUpload] = useState(false);
   const [photoCount, setPhotoCount] = useState(1);
@@ -90,6 +91,7 @@ export default function UrunDuzenle() {
           discountStartsAt: isoToLocalInput(product.discount_starts_at ?? null),
           discountEndsAt: isoToLocalInput(product.discount_ends_at ?? null),
           isFeatured: product.is_featured ?? false,
+          codAllowed: product.cod_allowed !== false,
         });
         setImages(product.images ?? []);
         setRequiresPhotoUpload(!!product.requiresPhotoUpload);
@@ -197,7 +199,7 @@ export default function UrunDuzenle() {
     const res = await fetch(`/api/admin/products/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: form.name, slug: form.slug, basePrice: form.basePrice, categoryId: form.categoryId, description: form.description, metaTitle: form.metaTitle, metaDescription: form.metaDescription, images, specs: form.details.trim() ? { details: form.details.trim() } : null, requiresPhotoUpload, photoCount: requiresPhotoUpload ? photoCount : 1, mockupTemplateUrl: mockupTemplateUrl || null, discount_percent: form.discountPercent || null, discount_starts_at: localInputToIso(form.discountStartsAt), discount_ends_at: localInputToIso(form.discountEndsAt), is_featured: form.isFeatured, ...dimensions }),
+      body: JSON.stringify({ name: form.name, slug: form.slug, basePrice: form.basePrice, categoryId: form.categoryId, description: form.description, metaTitle: form.metaTitle, metaDescription: form.metaDescription, images, specs: form.details.trim() ? { details: form.details.trim() } : null, requiresPhotoUpload, photoCount: requiresPhotoUpload ? photoCount : 1, mockupTemplateUrl: mockupTemplateUrl || null, discount_percent: form.discountPercent || null, discount_starts_at: localInputToIso(form.discountStartsAt), discount_ends_at: localInputToIso(form.discountEndsAt), is_featured: form.isFeatured, cod_allowed: form.codAllowed, ...dimensions }),
     });
     if (!res.ok) {
       const data = await res.json();
@@ -341,6 +343,15 @@ export default function UrunDuzenle() {
                 onChange={e => setForm(f => ({ ...f, isFeatured: e.target.checked }))}
                 className="w-4 h-4 accent-primary" />
               Ana sayfada öne çıkar
+            </label>
+          </div>
+          <div className="flex flex-col gap-1.5 col-span-2">
+            <label className="flex items-center gap-2 text-sm font-semibold text-text">
+              <input type="checkbox" checked={form.codAllowed}
+                onChange={e => setForm(f => ({ ...f, codAllowed: e.target.checked }))}
+                className="w-4 h-4 accent-primary" />
+              Kapıda ödeme kabul edilir
+              <span className="font-normal text-xs text-text-light">(kişiye özel/pahalı üründe kapatın)</span>
             </label>
           </div>
           <div className="flex flex-col gap-1.5 col-span-2">

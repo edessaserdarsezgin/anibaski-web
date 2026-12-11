@@ -41,6 +41,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       photoCount: original.photoCount,
       specs: original.specs,
       mockupTemplateUrl: original.mockupTemplateUrl,
+      cod_allowed: original.cod_allowed,
       isActive: false,
     })
     .select()

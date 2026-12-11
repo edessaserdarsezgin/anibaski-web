@@ -46,6 +46,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     Object.assign(updateData, parseDimensionsInput(body));
   }
   if (typeof isActive === "boolean") updateData.isActive = isActive;
+  if (typeof body.cod_allowed === "boolean") updateData.cod_allowed = body.cod_allowed;
   if (typeof requiresPhotoUpload === "boolean") {
     updateData.requiresPhotoUpload = requiresPhotoUpload;
     updateData.photoCount = photoCount ?? 1;
