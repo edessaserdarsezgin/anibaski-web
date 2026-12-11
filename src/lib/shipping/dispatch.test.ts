@@ -71,6 +71,15 @@ describe("recordShipment", () => {
     });
   });
 
+  it("sağlayıcının verdiği takip linki şablonun önüne geçer", async () => {
+    const supabase = fakeSupabase();
+    await recordShipment(deps(supabase), "ord_1", {
+      carrier: "aras", trackingCode: "MFYS1", shipmentId: "MFYS1", labelUrl: null,
+      trackingUrl: "https://domestic-track.navlungo.com/check/MFYS1",
+    });
+    expect(supabase.updates[0].tracking_url).toBe("https://domestic-track.navlungo.com/check/MFYS1");
+  });
+
   it("takip URL'i olmayan taşıyıcıda tracking_url null yazılır", async () => {
     const supabase = fakeSupabase();
     await recordShipment(deps(supabase), "ord_1", {
