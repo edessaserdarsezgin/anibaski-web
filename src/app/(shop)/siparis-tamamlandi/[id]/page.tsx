@@ -108,7 +108,7 @@ export default async function SiparisTamamlandiPage({ params }: Props) {
           >
             <span className="text-3xl shrink-0">🎨</span>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-text">Bu siparişle {creditGrant.amount} AI Stüdyo kredisi kazandın!</p>
+              <p className="font-semibold text-text">Bu siparişle {creditGrant.amount} kredi kazandın!</p>
               <p className="text-sm text-text-light mt-0.5">Fotoğraflarını yapay zekâ ile iyileştir → Stüdyoya git</p>
             </div>
             <span className="text-primary shrink-0">→</span>

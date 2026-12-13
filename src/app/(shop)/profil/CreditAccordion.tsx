@@ -5,10 +5,9 @@ import Link from "next/link";
 import CreditStatsView from "@/components/studio/CreditStatsView";
 
 type Credits = {
-  total: number;
-  trial: boolean;
-  dailyFreeRemaining: number;
-  earnedAvailable: number;
+  balance: number;
+  remainingToday: number;
+  dailyLimit: number;
 };
 
 export default function CreditAccordion({
@@ -20,14 +19,7 @@ export default function CreditAccordion({
 }) {
   const [open, setOpen] = useState(false);
 
-  const shortSummary =
-    credits.total > 0
-      ? credits.trial
-        ? `Ücretsiz deneme: ${credits.dailyFreeRemaining} hak`
-        : `${credits.total} kullanım hakkın var`
-      : credits.trial
-        ? "Deneme hakkın doldu"
-        : "Hakkın doldu";
+  const shortSummary = credits.balance > 0 ? `${credits.balance} kredin var` : "Kredin yok";
 
   return (
     <section className="bg-white rounded-2xl border border-border overflow-hidden">
@@ -54,20 +46,11 @@ export default function CreditAccordion({
       {open && (
         <div className="px-5 pb-5">
           <p className="text-sm text-text-light mb-4">
-            {credits.total > 0 ? (
-              credits.trial ? (
-                <>Ücretsiz deneme hakkın: <b className="text-primary">{credits.dailyFreeRemaining}</b>. Beğenirsen baskıya geç — ilk siparişinden sonra her gün ücretsiz kredi kazanırsın 🎁</>
-              ) : (
-                <>Şu an <b className="text-primary">{credits.total}</b> kullanım hakkın var
-                  {" "}(bugün <b className="text-text">{credits.dailyFreeRemaining}</b> ücretsiz
-                  {credits.earnedAvailable > 0 && <> + <b className="text-text">{credits.earnedAvailable}</b> kazanılmış</>}).</>
-              )
+            {credits.balance > 0 ? (
+              <>Şu an <b className="text-primary">{credits.balance}</b> kredin var. Her kredi bir AI işlemi
+                {" "}(bugün en fazla <b className="text-text">{credits.remainingToday}</b> işlem daha) ya da bir 10x15 baskı demek.</>
             ) : (
-              credits.trial ? (
-                <>Deneme hakkın doldu — bir baskı siparişi ver, her gün ücretsiz kredi kazanmaya başla 🎁</>
-              ) : (
-                <>Hakkın doldu — her 1000 ₺&apos;lik baskı siparişinde yeni kredi kazanırsın 🎁</>
-              )
+              <>Kredin kalmadı. 750 ₺ ve üzeri baskı siparişlerinde yeniden kredi kazanırsın 🎁</>
             )}
           </p>
           <CreditStatsView stats={creditStats} />

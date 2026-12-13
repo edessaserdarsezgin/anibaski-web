@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Form = { dailyFree: number; trialCredits: number; orderThreshold: number; orderCreditAmount: number; expiryDays: number; maxEarnedBalance: number };
+type Form = { signupCredits: number; orderThreshold: number; orderCreditStep: number; orderCreditMax: number; expiryDays: number; dailyAiLimit: number };
 
 export default function AiKrediPage() {
   const [form, setForm] = useState<Form | null>(null);
@@ -12,8 +12,9 @@ export default function AiKrediPage() {
   useEffect(() => {
     fetch("/api/admin/studio-settings").then((r) => r.json()).then((d) =>
       setForm({
-        dailyFree: d.daily_free, trialCredits: d.trial_credits ?? 1, orderThreshold: Number(d.order_threshold),
-        orderCreditAmount: d.order_credit_amount, expiryDays: d.expiry_days, maxEarnedBalance: d.max_earned_balance,
+        signupCredits: d.trial_credits ?? 1, orderThreshold: Number(d.order_threshold),
+        orderCreditStep: Number(d.order_credit_step ?? 250), orderCreditMax: d.order_credit_max ?? 10,
+        expiryDays: d.expiry_days, dailyAiLimit: d.daily_ai_limit ?? 5,
       }));
   }, []);
 
@@ -30,17 +31,18 @@ export default function AiKrediPage() {
   if (!form) return <div className="text-secondary">Yükleniyor...</div>;
 
   const fields: { key: keyof Form; label: string; hint: string }[] = [
-    { key: "dailyFree", label: "Günlük ücretsiz kredi", hint: "Baskı yapmış üyeye her gün, devretmez" },
-    { key: "trialCredits", label: "Deneme hakkı (baskısız üye)", hint: "Hiç baskı yapmamış üyeye ömür boyu; bitince baskı şart" },
-    { key: "orderThreshold", label: "Bonus eşiği (₺)", hint: "Bu tutarın üstündeki siparişe kredi" },
-    { key: "orderCreditAmount", label: "Sipariş bonusu (kredi)", hint: "Eşik aşılınca verilen kredi" },
-    { key: "expiryDays", label: "Kazanılmış kredi süresi (gün)", hint: "Bu süre sonunda kazanılmış kredi silinir" },
-    { key: "maxEarnedBalance", label: "Max kazanılmış bakiye", hint: "Bir kullanıcının tutabileceği üst sınır" },
+    { key: "signupCredits", label: "Yeni üye kredisi", hint: "Üye olana bir kez verilir" },
+    { key: "orderThreshold", label: "İlk kademe (₺)", hint: "Bu tutardaki siparişe 1 kredi (kargo hariç, indirim sonrası)" },
+    { key: "orderCreditStep", label: "Kademe aralığı (₺)", hint: "İlk kademeden sonra her bu kadar ₺ için +1 kredi" },
+    { key: "orderCreditMax", label: "Sipariş başına en fazla kredi", hint: "Tek siparişten kazanılabilecek üst sınır" },
+    { key: "expiryDays", label: "Kredi geçerlilik süresi (gün)", hint: "Kullanılmayan kredi bu süre sonunda silinir" },
+    { key: "dailyAiLimit", label: "Günlük AI işlem sınırı", hint: "Kredi olsa bile günde en fazla bu kadar AI işlemi" },
   ];
 
   return (
     <div className="max-w-xl">
-      <h1 className="font-serif text-2xl text-text mb-6">AI Stüdyo Kredi Ayarları</h1>
+      <h1 className="font-serif text-2xl text-text mb-2">Kredi Ayarları</h1>
+      <p className="text-sm text-secondary mb-6">1 kredi = 1 AI işlemi ya da bir 10x15 baskı.</p>
       <div className="flex flex-col gap-5">
         {fields.map((f) => (
           <label key={f.key} className="flex flex-col gap-1">

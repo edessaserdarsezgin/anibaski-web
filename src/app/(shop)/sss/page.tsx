@@ -45,8 +45,8 @@ const CATEGORIES: { id: string; title: string; items: FaqItem[] }[] = [
     items: [
       { q: "AI Stüdyo nedir?", a: <>Fotoğraflarınızı baskı öncesi netleştirip büyütmenize ve efekt uygulamanıza yarayan yapay zeka aracıdır (<a href="/studyo">AI Stüdyo</a>).</> },
       { q: "Kullanmak için üye olmam gerekir mi?", a: <>Evet; araçları kullanmak için giriş yapmanız gerekir. Galeriye herkes göz atabilir.</> },
-      { q: "Ücretsiz mi?", a: <>Her üyeye ücretsiz deneme hakkı tanımlanır. İlk baskı siparişinizden sonra her gün ücretsiz kredi kazanmaya başlarsınız.</> },
-      { q: "Kredileri nasıl kazanırım?", a: <>Günlük ücretsiz hakların yanı sıra, baskı siparişlerinizle (belirli tutar eşiğinde) ek kredi kazanırsınız.</> },
+      { q: "Ücretsiz mi?", a: <>Üye olduğunuzda 1 kredi hediye edilir. Her AI işlemi 1 kredi kullanır; günde en fazla 5 işlem yapılabilir.</> },
+      { q: "Kredileri nasıl kazanırım?", a: <>750 ₺ ve üzeri baskı siparişinde 1 kredi, sonraki her 250 ₺ için 1 kredi daha kazanırsınız (1000 ₺ → 2, 1250 ₺ → 3 …, sipariş başına en fazla 10). Tutar kargo hariç, indirim sonrası hesaplanır. Krediler 1 yıl geçerlidir.</> },
       { q: "Kredilerim dolunca ne olur?", a: <>Yeni bir baskı siparişiyle kredi kazanırsınız; ileride ücretli kredi paketi seçeneği de eklenecek.</> },
     ],
   },

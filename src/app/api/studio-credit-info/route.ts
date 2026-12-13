@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSettings } from "@/lib/studioCredits";
+import { getSettings, tierRule } from "@/lib/studioCredits";
 
-// AI Stüdyo kredi eşiği + miktarı — sepet barı ve stüdyo mesajı için public (hassas değil).
+// Sipariş kredisi kademe kuralı — sepet barı ve stüdyo mesajı için public (hassas değil).
 export async function GET() {
-  const s = await getSettings();
-  return NextResponse.json({
-    orderThreshold: s.orderThreshold,
-    orderCreditAmount: s.orderCreditAmount,
-  });
+  return NextResponse.json(tierRule(await getSettings()));
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCreditStatus } from "@/lib/studioCredits";
 
-// Header rozeti + /studyo yalnız kredi DURUMUNU kullanır (total/dailyFree/earned/trial).
+// Header rozeti + /studyo yalnız kredi DURUMUNU kullanır (bakiye + günlük sınır).
 // İstatistik (gün/hafta/ay) profil sayfasında sunucuda ayrıca çekilir → burada hesaplanmaz.
 export async function GET() {
   const supabase = await createClient();

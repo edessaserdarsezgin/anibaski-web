@@ -35,7 +35,7 @@ export default function CreditStatsView({ stats }: { stats: CreditStats }) {
                 <span className="text-text">
                   <b>{g.remaining}</b> kredi
                   <span className="text-text-light ml-1">
-                    ({g.source === "order" ? "baskı bonusu" : g.source === "manual" ? "manuel" : g.source})
+                    ({g.source === "order" ? "sipariş" : g.source === "signup" ? "hoş geldin" : g.source === "manual" ? "manuel" : g.source})
                   </span>
                 </span>
                 <span className="text-text-light text-xs">

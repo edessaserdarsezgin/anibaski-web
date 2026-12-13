@@ -1,5 +1,6 @@
 "use client";
 
+import { orderCreditsFor, nextCreditTier, type CreditTierRule } from "@/lib/creditTiers";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -51,8 +52,7 @@ export default function SepetPage() {
   // Kargo ayarı yüklenene kadar null — yedek sayı YOK, yanlış tutar göstermektense hiç gösterme
   const [shipping, setShipping] = useState<{ fee: number; threshold: number } | null>(null);
   const [shippingFailed, setShippingFailed] = useState(false);
-  const [orderThreshold, setOrderThreshold] = useState(0);
-  const [orderCreditAmount, setOrderCreditAmount] = useState(0);
+  const [creditRule, setCreditRule] = useState<CreditTierRule | null>(null);
 
   useEffect(() => {
     fetch("/api/shipping-settings")
@@ -64,10 +64,7 @@ export default function SepetPage() {
   useEffect(() => {
     fetch("/api/studio-credit-info")
       .then((r) => r.json())
-      .then((d) => {
-        setOrderThreshold(d.orderThreshold);
-        setOrderCreditAmount(d.orderCreditAmount);
-      })
+      .then((d: CreditTierRule) => setCreditRule(d))
       .catch(() => {});
   }, []);
 
@@ -122,16 +119,19 @@ export default function SepetPage() {
   const grandTotal = shippingFee === null ? null : total + shippingFee - discountAmount;
 
   // Ödül çubuğu kilometre taşları — kredi eşiği (varsa) + ücretsiz kargo. Ortak eksen: indirim sonrası ara toplam.
+  // Kredi: kademeli — bir sonraki kademe gösterilir (750 → 1, +250 → +1 …); son kademede eşik = ilk kademe (tamam).
+  const earnedCredits = creditRule ? orderCreditsFor(discountedTotal, creditRule) : 0;
+  const creditNext = creditRule ? nextCreditTier(discountedTotal, creditRule) : null;
   const rewardMilestones: Milestone[] = [
-    ...(orderThreshold > 0
+    ...(creditRule && creditRule.start > 0
       ? [{
-          threshold: orderThreshold,
+          threshold: creditNext?.threshold ?? creditRule.start,
           colorClass: "bg-accent",
           icon: "🎨",
           pending: (r: string) => (
-            <>{r} ₺ daha al, <b className="text-primary">{orderCreditAmount} AI Stüdyo kredisi</b> kazan</>
+            <>{r} ₺ daha al, <b className="text-primary">{creditNext?.credits ?? 1} kredi</b> kazan</>
           ),
-          done: "AI kredi",
+          done: `${earnedCredits} kredi`,
         }]
       : []),
     ...(shipping

@@ -1,5 +1,6 @@
 import { notifyStatusUpdate, notifyCancelApproved, notifyCancelRejected } from "@/lib/whatsapp/notify";
 import { deleteFromR2 } from "@/lib/r2";
+import { grantOrderCredits, revokeOrderCredits, creditBaseOf } from "@/lib/studioCredits";
 import type { createAdminClient } from "@/lib/supabase/server";
 
 type AdminClient = { supabase: ReturnType<typeof createAdminClient> };
@@ -9,7 +10,7 @@ export const VALID_ORDER_STATUSES = ["PENDING", "PREPARING", "DELIVERED", "CANCE
 
 /**
  * Tek bir siparişin durumunu günceller + yan etkileri uygular
- * (DELIVERED→deliveredAt, PREPARING→R2 foto sil, WhatsApp bildirim).
+ * (DELIVERED→deliveredAt + kapıda ödemede kredi, CANCELLED→kredi geri al, PREPARING→R2 foto sil, WhatsApp bildirim).
  * Hem tekli route hem toplu güncelleme bu fonksiyonu kullanır (DRY).
  */
 export async function updateOrderStatus(admin: AdminClient, id: string, status: string) {
@@ -39,6 +40,18 @@ export async function updateOrderStatus(admin: AdminClient, id: string, status: 
     .single();
 
   if (error) return { ok: false as const, error: error.message, code: 500 };
+
+  // Kredi: kapıda ödemede para teslimde alınır → kredi teslimde verilir (PayTR'de ödeme onayında verildi).
+  // İptalde o siparişten gelen kullanılmamış kredi geri alınır. İkisi de idempotent; hata akışı bozmasın.
+  try {
+    if (status === "DELIVERED" && prevStatus !== "DELIVERED" && order.paymentMethod === "cod") {
+      await grantOrderCredits(order.userId, creditBaseOf(order), id);
+    } else if (status === "CANCELLED" && prevStatus !== "CANCELLED") {
+      await revokeOrderCredits(id);
+    }
+  } catch (e) {
+    console.error("[order-status] kredi:", e);
+  }
 
   // PREPARING'e geçince fotoğrafları R2'den sil — admin indirdi, artık gerekmez.
   if (status === "PREPARING" && prevStatus !== "PREPARING") {

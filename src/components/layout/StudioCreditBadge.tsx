@@ -12,7 +12,7 @@ export default function StudioCreditBadge() {
   const refresh = useCallback(() => {
     fetch("/api/ai/studio/credits")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && typeof d.total === "number" && setTotal(d.total))
+      .then((d) => d && typeof d.balance === "number" && setTotal(d.balance))
       .catch(() => {});
   }, []);
 

@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { sendOrderNotification } from "@/lib/email/orderNotification";
 import { notifyOrderCreated } from "@/lib/whatsapp/notify";
 import { collectOrderNotes } from "@/lib/orderNote";
-import { grantOrderCredits } from "@/lib/studioCredits";
+import { grantOrderCredits, creditBaseOf } from "@/lib/studioCredits";
 import crypto from "crypto";
 
 // PayTR callback URL'si — session/auth koruması olmadan erişilebilir olmalı
@@ -65,9 +65,9 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (order) {
-      // Baskı bonusu: eşik aşılırsa AI kredisi ver (callback'i bozmasın diye try/catch)
+      // Sipariş kredisi: kademeli, kargo hariç indirim sonrası tutara göre (callback'i bozmasın diye try/catch)
       try {
-        await grantOrderCredits(order.userId, Number(order.total), orderId);
+        await grantOrderCredits(order.userId, creditBaseOf(order), orderId);
       } catch (err) {
         console.error("[PayTR callback] grantOrderCredits:", err);
       }

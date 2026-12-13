@@ -1,18 +1,21 @@
-// AI Stüdyo kredi mantığı — tek kaynak. İki kova: günlük ücretsiz (devretmez) +
-// kazanılmış (expiry'li, tavanlı). Tüm DB erişimi createAdminClient ile.
+// AI Stüdyo / baskı kredisi mantığı — tek kaynak. Tek bakiye: studio_credit_grants
+// (kaynak + kalan + son kullanma). Kredi hem AI işleminde hem baskıda harcanır.
+// Kazanma: yeni üye (source='signup') + kademeli sipariş kredisi (src/lib/creditTiers.ts).
+// Tüm DB erişimi createAdminClient ile.
 import { createAdminClient } from "@/lib/supabase/server";
+import { orderCreditsFor, type CreditTierRule } from "@/lib/creditTiers";
 
 export type StudioSettings = {
-  dailyFree: number;
-  trialCredits: number;
+  signupCredits: number;
   orderThreshold: number;
-  orderCreditAmount: number;
+  orderCreditStep: number;
+  orderCreditMax: number;
   expiryDays: number;
-  maxEarnedBalance: number;
+  dailyAiLimit: number;
 };
 
 const DEFAULTS: StudioSettings = {
-  dailyFree: 3, trialCredits: 1, orderThreshold: 1000, orderCreditAmount: 10, expiryDays: 30, maxEarnedBalance: 50,
+  signupCredits: 1, orderThreshold: 750, orderCreditStep: 250, orderCreditMax: 10, expiryDays: 365, dailyAiLimit: 5,
 };
 
 export async function getSettings(): Promise<StudioSettings> {
@@ -20,40 +23,25 @@ export async function getSettings(): Promise<StudioSettings> {
   const { data } = await db.from("studio_settings").select("*").eq("id", 1).single();
   if (!data) return DEFAULTS;
   return {
-    dailyFree: data.daily_free,
-    trialCredits: data.trial_credits ?? DEFAULTS.trialCredits,
+    signupCredits: data.trial_credits ?? DEFAULTS.signupCredits,
     orderThreshold: Number(data.order_threshold),
-    orderCreditAmount: data.order_credit_amount,
+    orderCreditStep: Number(data.order_credit_step ?? DEFAULTS.orderCreditStep),
+    orderCreditMax: data.order_credit_max ?? DEFAULTS.orderCreditMax,
     expiryDays: data.expiry_days,
-    maxEarnedBalance: data.max_earned_balance,
+    dailyAiLimit: data.daily_ai_limit ?? DEFAULTS.dailyAiLimit,
   };
 }
 
-/** Üyenin geçerli (ödenmiş kart veya kapıda) baskı siparişi var mı? Günlük ücretsiz krediyi bu açar. */
-async function hasQualifyingOrder(userId: string): Promise<boolean> {
-  const db = createAdminClient();
-  const { count } = await db
-    .from("orders")
-    .select("id", { count: "exact", head: true })
-    .eq("userId", userId)
-    .or("paymentStatus.eq.paid,paymentMethod.eq.cod");
-  return (count ?? 0) > 0;
+export function tierRule(s: StudioSettings): CreditTierRule {
+  return { start: s.orderThreshold, step: s.orderCreditStep, max: s.orderCreditMax };
 }
 
-/** Tüm zamanların başarılı işlem sayısı — baskı yapmamış üyenin deneme hakkı buradan ölçülür. */
-async function lifetimeSuccessCount(userId: string): Promise<number> {
-  const db = createAdminClient();
-  const { count } = await db
-    .from("studio_jobs")
-    .select("id", { count: "exact", head: true })
-    .eq("userId", userId).eq("status", "success");
-  return count ?? 0;
-}
+const expiryFrom = (s: StudioSettings) => new Date(Date.now() + s.expiryDays * 86_400_000).toISOString();
+const UNIQUE_VIOLATION = "23505";
 
 function startOfTodayIso(): string {
-  // Günlük ücretsiz kredi TÜRKİYE saatine göre gece 00:00'da yenilenir.
+  // Günlük AI sınırı TÜRKİYE saatine göre gece 00:00'da yenilenir.
   // createdAt UTC saklandığı için İstanbul'daki bugünün 00:00'ını UTC instant'a çevir.
-  // (setHours sunucu yerel saatini kullanır → Vercel UTC'de 03:00 TR'ye kayardı.)
   // Türkiye 2016'dan beri kalıcı UTC+3, yaz saati yok.
   const ymd = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Istanbul",
@@ -72,7 +60,7 @@ async function todaySuccessCount(userId: string): Promise<number> {
   return count ?? 0;
 }
 
-async function earnedAvailable(userId: string): Promise<number> {
+async function balanceOf(userId: string): Promise<number> {
   const db = createAdminClient();
   const { data } = await db
     .from("studio_credit_grants")
@@ -81,24 +69,28 @@ async function earnedAvailable(userId: string): Promise<number> {
   return (data ?? []).reduce((a, g) => a + g.remaining, 0);
 }
 
-// trial=true → üye henüz baskı yapmamış; dailyFreeRemaining "ömür boyu deneme" hakkıdır.
-// trial=false → en az bir baskı var; dailyFreeRemaining günlük ücretsiz haktır.
-export type CreditStatus = { dailyFreeRemaining: number; earnedAvailable: number; total: number; trial: boolean };
+/** Yeni üyenin hoş geldin kredisi — üye başına bir kez (unique index), ilk kredi sorgusunda verilir. */
+async function ensureSignupCredits(userId: string, s: StudioSettings): Promise<void> {
+  if (s.signupCredits <= 0) return;
+  const db = createAdminClient();
+  const { count } = await db
+    .from("studio_credit_grants")
+    .select("id", { count: "exact", head: true })
+    .eq("userId", userId).eq("source", "signup");
+  if ((count ?? 0) > 0) return;
+  const { error } = await db.from("studio_credit_grants").insert({
+    userId, amount: s.signupCredits, remaining: s.signupCredits, expiresAt: expiryFrom(s), source: "signup",
+  });
+  if (error && error.code !== UNIQUE_VIOLATION) throw error;
+}
+
+export type CreditStatus = { balance: number; usedToday: number; dailyLimit: number; remainingToday: number };
 
 export async function getCreditStatus(userId: string): Promise<CreditStatus> {
-  // Bağımsız sorgular paralel; ücretsiz hak sayımı 'ordered'a bağlı olduğu için ikinci turda.
-  const [s, ordered, earned] = await Promise.all([
-    getSettings(),
-    hasQualifyingOrder(userId),
-    earnedAvailable(userId),
-  ]);
-
-  const used = ordered ? await todaySuccessCount(userId) : await lifetimeSuccessCount(userId);
-  const dailyFreeRemaining = ordered
-    ? Math.max(0, s.dailyFree - used)
-    : Math.max(0, s.trialCredits - used);
-
-  return { dailyFreeRemaining, earnedAvailable: earned, total: dailyFreeRemaining + earned, trial: !ordered };
+  const s = await getSettings();
+  await ensureSignupCredits(userId, s);
+  const [balance, usedToday] = await Promise.all([balanceOf(userId), todaySuccessCount(userId)]);
+  return { balance, usedToday, dailyLimit: s.dailyAiLimit, remainingToday: Math.max(0, s.dailyAiLimit - usedToday) };
 }
 
 export type CreditStats = {
@@ -142,30 +134,36 @@ export async function getCreditStats(userId: string): Promise<CreditStats> {
   };
 }
 
-/** İşlemden ÖNCE kontrol: kullanıcının harcayacak kredisi var mı? */
-export async function hasCredit(userId: string): Promise<boolean> {
-  const { total } = await getCreditStatus(userId);
-  return total > 0;
+/** AI işleminden ÖNCE: kredi var mı, günlük sınır doldu mu? */
+export async function checkAiAllowance(userId: string): Promise<{ ok: true } | { ok: false; reason: "credits" | "daily" }> {
+  const st = await getCreditStatus(userId);
+  if (st.balance <= 0) return { ok: false, reason: "credits" };
+  if (st.remainingToday <= 0) return { ok: false, reason: "daily" };
+  return { ok: true };
 }
 
-/** Başarılı işlemi kaydet. Ücretsiz hak (günlük veya deneme) dolmuşsa en yakın expiry'li grant'tan 1 düş. */
-export async function recordSuccess(userId: string, tool: string): Promise<void> {
+/** Bakiyeden `n` kredi düş — en yakın son kullanma tarihlisinden başlayarak. Düşülen miktarı döner. */
+async function spendCredits(userId: string, n: number): Promise<number> {
   const db = createAdminClient();
-  const s = await getSettings();
-  const ordered = await hasQualifyingOrder(userId);
-  // Ücretsiz limit: baskı yapan için günlük, yapmayan için ömür boyu deneme.
-  const freeLimit = ordered ? s.dailyFree : s.trialCredits;
-  const used = ordered ? await todaySuccessCount(userId) : await lifetimeSuccessCount(userId); // insert'ten ÖNCE
-  if (used >= freeLimit) {
-    const { data: grant } = await db
-      .from("studio_credit_grants")
-      .select("id, remaining")
-      .eq("userId", userId).gt("remaining", 0).gt("expiresAt", new Date().toISOString())
-      .order("expiresAt", { ascending: true }).limit(1).single();
-    if (grant) {
-      await db.from("studio_credit_grants").update({ remaining: grant.remaining - 1 }).eq("id", grant.id);
-    }
+  const { data: grants } = await db
+    .from("studio_credit_grants")
+    .select("id, remaining")
+    .eq("userId", userId).gt("remaining", 0).gt("expiresAt", new Date().toISOString())
+    .order("expiresAt", { ascending: true });
+  let left = n;
+  for (const g of grants ?? []) {
+    if (left <= 0) break;
+    const dec = Math.min(g.remaining, left);
+    await db.from("studio_credit_grants").update({ remaining: g.remaining - dec }).eq("id", g.id);
+    left -= dec;
   }
+  return n - left;
+}
+
+/** Başarılı AI işlemi: 1 kredi düş + kaydet. */
+export async function recordSuccess(userId: string, tool: string): Promise<void> {
+  await spendCredits(userId, 1);
+  const db = createAdminClient();
   await db.from("studio_jobs").insert({ userId, tool, status: "success" });
 }
 
@@ -175,41 +173,43 @@ export async function recordError(userId: string, tool: string): Promise<void> {
   await db.from("studio_jobs").insert({ userId, tool, status: "error" });
 }
 
-/** Sipariş ödendiğinde bonus kredi ver (eşik + tavan kırpması). */
-export async function grantOrderCredits(userId: string, orderTotal: number, orderId: string): Promise<void> {
+/** Ödenen sipariş için kademeli kredi. `amount` = kargo hariç, indirim sonrası tutar.
+ *  Sipariş başına bir kez (unique index): tekrar çağrı sessizce yok sayılır. Verilen krediyi döner. */
+export async function grantOrderCredits(userId: string, amount: number, orderId: string): Promise<number> {
   const s = await getSettings();
-  if (orderTotal < s.orderThreshold) return;
-  const earned = await earnedAvailable(userId);
-  const grant = Math.min(s.orderCreditAmount, Math.max(0, s.maxEarnedBalance - earned));
-  if (grant <= 0) return;
-  const expiresAt = new Date(Date.now() + s.expiryDays * 86_400_000).toISOString();
+  const credits = orderCreditsFor(amount, tierRule(s));
+  if (credits <= 0) return 0;
   const db = createAdminClient();
-  await db.from("studio_credit_grants").insert({
-    userId, amount: grant, remaining: grant, expiresAt, source: "order", orderId,
+  const { error } = await db.from("studio_credit_grants").insert({
+    userId, amount: credits, remaining: credits, expiresAt: expiryFrom(s), source: "order", orderId,
   });
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION) return 0;
+    throw error;
+  }
+  return credits;
+}
+
+/** Sipariş iptal/iade: o siparişten gelen KULLANILMAMIŞ krediyi geri al. */
+export async function revokeOrderCredits(orderId: string): Promise<void> {
+  const db = createAdminClient();
+  await db.from("studio_credit_grants").update({ remaining: 0 }).eq("orderId", orderId).eq("source", "order");
+}
+
+/** Siparişin kredi tabanı: kargo hariç, indirim sonrası. */
+export function creditBaseOf(order: { subtotal: number | string | null; discount_amount?: number | string | null }): number {
+  return Math.max(0, Number(order.subtotal ?? 0) - Number(order.discount_amount ?? 0));
 }
 
 /** Admin manuel düzeltme. delta>0 → grant ekle; delta<0 → en yakın expiry'den düş. */
 export async function adjustCredits(userId: string, delta: number, note?: string): Promise<void> {
-  const db = createAdminClient();
   if (delta > 0) {
     const s = await getSettings();
-    const expiresAt = new Date(Date.now() + s.expiryDays * 86_400_000).toISOString();
+    const db = createAdminClient();
     await db.from("studio_credit_grants").insert({
-      userId, amount: delta, remaining: delta, expiresAt, source: "manual", note: note ?? null,
+      userId, amount: delta, remaining: delta, expiresAt: expiryFrom(s), source: "manual", note: note ?? null,
     });
     return;
   }
-  let toRemove = -delta;
-  const { data: grants } = await db
-    .from("studio_credit_grants")
-    .select("id, remaining")
-    .eq("userId", userId).gt("remaining", 0).gt("expiresAt", new Date().toISOString())
-    .order("expiresAt", { ascending: true });
-  for (const g of grants ?? []) {
-    if (toRemove <= 0) break;
-    const dec = Math.min(g.remaining, toRemove);
-    await db.from("studio_credit_grants").update({ remaining: g.remaining - dec }).eq("id", g.id);
-    toRemove -= dec;
-  }
+  await spendCredits(userId, -delta);
 }

@@ -190,7 +190,7 @@ export default async function BaskiRehberiPage() {
         <div className="bg-primary/5 border border-primary/20 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-2xl">
           <div className="flex-1">
             <p className="font-semibold text-text mb-1">AI Stüdyo — ücretsiz dene</p>
-            <p className="text-sm text-text-light">Her gün ücretsiz kredi · Baskıdan ekstra kredi kazan</p>
+            <p className="text-sm text-text-light">Üyeliğe 1 kredi hediye · Baskı siparişinle kredi kazan</p>
           </div>
           <Link
             href="/studyo"

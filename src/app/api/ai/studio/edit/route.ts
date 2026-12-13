@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { callQwenEdit } from "@/lib/aiEdit";
 import { getStudioTool } from "@/lib/studioTools";
-import { hasCredit, recordSuccess, recordError } from "@/lib/studioCredits";
+import { checkAiAllowance, recordSuccess, recordError } from "@/lib/studioCredits";
 import { isRateLimited } from "@/lib/rateLimit";
 
 export const maxDuration = 60; // Qwen-Image-Edit üretimi; Vercel'de Pro gerekir
@@ -22,8 +22,11 @@ export async function POST(req: NextRequest) {
   }
 
   // 2. Kredi kontrolü (upscale ile ortak havuz)
-  if (!(await hasCredit(user.id))) {
-    return NextResponse.json({ error: "Kredin doldu", code: "quota" }, { status: 429 });
+  const allowance = await checkAiAllowance(user.id);
+  if (!allowance.ok) {
+    return allowance.reason === "daily"
+      ? NextResponse.json({ error: "Bugünkü AI kullanım sınırına ulaştın, yarın tekrar dene", code: "daily" }, { status: 429 })
+      : NextResponse.json({ error: "Kredin kalmadı", code: "quota" }, { status: 429 });
   }
 
   // 3. Dosya + efekt (araç DB'den çözülür)

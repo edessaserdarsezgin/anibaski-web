@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { createClient } from "@/lib/supabase/server";
 import { callAuraSpace } from "@/lib/aiUpscale";
-import { hasCredit, recordSuccess, recordError } from "@/lib/studioCredits";
+import { checkAiAllowance, recordSuccess, recordError } from "@/lib/studioCredits";
 import { isRateLimited } from "@/lib/rateLimit";
 
 export const maxDuration = 60; // AuraSR ~17-34sn; Vercel Pro gerekir (Hobby 10s'de keser)
@@ -21,8 +21,11 @@ export async function POST(req: NextRequest) {
   }
 
   // 2. Kredi kontrolü (günlük ücretsiz + kazanılmış)
-  if (!(await hasCredit(user.id))) {
-    return NextResponse.json({ error: "Kredin doldu", code: "quota" }, { status: 429 });
+  const allowance = await checkAiAllowance(user.id);
+  if (!allowance.ok) {
+    return allowance.reason === "daily"
+      ? NextResponse.json({ error: "Bugünkü AI kullanım sınırına ulaştın, yarın tekrar dene", code: "daily" }, { status: 429 })
+      : NextResponse.json({ error: "Kredin kalmadı", code: "quota" }, { status: 429 });
   }
 
   // 3. Dosya

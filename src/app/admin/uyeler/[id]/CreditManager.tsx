@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { CreditStats } from "@/lib/studioCredits";
 import CreditStatsView from "@/components/studio/CreditStatsView";
 
-type Status = { dailyFreeRemaining: number; earnedAvailable: number; total: number; trial?: boolean; stats?: CreditStats };
+type Status = { balance: number; usedToday: number; dailyLimit: number; stats?: CreditStats };
 
 export default function CreditManager({ userId }: { userId: string }) {
   const [status, setStatus] = useState<Status | null>(null);
@@ -30,13 +30,11 @@ export default function CreditManager({ userId }: { userId: string }) {
 
   return (
     <section className="bg-white rounded-2xl border border-border p-6 mb-8">
-      <h2 className="font-serif text-xl text-text mb-4">AI Kredi</h2>
+      <h2 className="font-serif text-xl text-text mb-4">Kredi</h2>
       {status ? (
         <p className="text-sm text-text-light mb-5">
-          {status.trial ? "Deneme hakkı kalan" : "Günlük kalan"}: <b className="text-text">{status.dailyFreeRemaining}</b> ·
-          Kazanılmış: <b className="text-text">{status.earnedAvailable}</b> ·
-          Toplam: <b className="text-primary">{status.total}</b>
-          {status.trial && <span className="ml-2 text-xs text-orange-600">(henüz baskı yok — deneme modunda)</span>}
+          Bakiye: <b className="text-primary">{status.balance}</b> kredi ·
+          Bugün AI: <b className="text-text">{status.usedToday}/{status.dailyLimit}</b>
         </p>
       ) : <p className="text-sm text-text-light mb-5">Yükleniyor...</p>}
 

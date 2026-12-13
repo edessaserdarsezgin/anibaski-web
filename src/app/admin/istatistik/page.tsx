@@ -10,7 +10,7 @@ export const metadata = { title: "İstatistik | Admin" };
 const tl = (n: number) => `${n.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺`;
 const pct = (r: number) => `%${(r * 100).toLocaleString("tr-TR", { maximumFractionDigits: 0 })}`;
 
-const SOURCE_LABEL: Record<string, string> = { order: "Sipariş bonusu", manual: "Admin (manuel)" };
+const SOURCE_LABEL: Record<string, string> = { order: "Sipariş", signup: "Hoş geldin", manual: "Admin (manuel)" };
 
 type Props = { searchParams: Promise<{ donem?: string }> };
 
@@ -122,7 +122,7 @@ export default async function IstatistikPage({ searchParams }: Props) {
               ))}
             </ul>
           )}
-          <p className="text-xs text-text-light mt-4">Deneme ve günlük ücretsiz krediler grant değildir; burada görünmez.</p>
+          <p className="text-xs text-text-light mt-4">Tüm krediler (hoş geldin, sipariş, manuel) grant olarak tutulur.</p>
         </section>
       </div>
 

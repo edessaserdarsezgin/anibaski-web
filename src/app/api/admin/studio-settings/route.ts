@@ -6,7 +6,7 @@ export async function GET() {
   const db = createAdminClient();
   const { data } = await db.from("studio_settings").select("*").eq("id", 1).single();
   return NextResponse.json(data ?? {
-    daily_free: 3, trial_credits: 1, order_threshold: 1000, order_credit_amount: 10, expiry_days: 30, max_earned_balance: 50,
+    trial_credits: 1, order_threshold: 750, order_credit_step: 250, order_credit_max: 10, expiry_days: 365, daily_ai_limit: 5,
   });
 }
 
@@ -16,12 +16,12 @@ export async function PATCH(req: Request) {
   const db = createAdminClient();
   const { error } = await db.from("studio_settings").upsert({
     id: 1,
-    daily_free: b.dailyFree,
-    trial_credits: b.trialCredits,
+    trial_credits: b.signupCredits,
     order_threshold: b.orderThreshold,
-    order_credit_amount: b.orderCreditAmount,
+    order_credit_step: b.orderCreditStep,
+    order_credit_max: b.orderCreditMax,
     expiry_days: b.expiryDays,
-    max_earned_balance: b.maxEarnedBalance,
+    daily_ai_limit: b.dailyAiLimit,
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
