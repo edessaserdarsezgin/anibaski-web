@@ -37,9 +37,14 @@ export default function RewardProgress({
           🎉 Tebrikler, {list.map((m) => m.done).join(" + ")} kazandın!
         </p>
       ) : (
-        <p className="text-sm text-text mb-2.5">
-          {list[nextIdx].icon} {list[nextIdx].pending(fmt(list[nextIdx].threshold - current))}
-        </p>
+        // Kalan her hedef ayrı satır — eşikler çakışınca (ör. kredi ve kargo ikisi de 750 ₺) biri kaybolmasın
+        <div className="flex flex-col gap-1 mb-2.5">
+          {list.filter((m) => current < m.threshold).map((m, i) => (
+            <p key={i} className="text-sm text-text">
+              {m.icon} {m.pending(fmt(Math.round((m.threshold - current) * 100) / 100))}
+            </p>
+          ))}
+        </div>
       )}
       <div className="relative h-2 rounded-full bg-bg overflow-hidden">
         <div
@@ -47,19 +52,20 @@ export default function RewardProgress({
           style={{ width: `${fillPct}%` }}
         />
       </div>
-      {list.length > 1 && (
+      {new Set(list.map((m) => m.threshold)).size > 1 && (
         <div className="relative h-4 mt-1">
-          {list.map((m, i) => {
-            const reached = current >= m.threshold;
+          {[...new Set(list.map((m) => m.threshold))].map((t) => {
+            const reached = current >= t;
+            const icons = list.filter((m) => m.threshold === t).map((m) => m.icon).join("");
             return (
               <span
-                key={i}
+                key={t}
                 className={`absolute -translate-x-1/2 text-[11px] leading-4 ${
                   reached ? "text-green-600" : "text-text-light"
                 }`}
-                style={{ left: `${Math.min(100, (m.threshold / max) * 100)}%` }}
+                style={{ left: `${Math.min(100, (t / max) * 100)}%` }}
               >
-                {reached ? "✓" : m.icon}
+                {reached ? "✓" : icons}
               </span>
             );
           })}
