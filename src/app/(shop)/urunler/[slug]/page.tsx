@@ -67,7 +67,7 @@ export default async function UrunDetayPage({ params }: Props) {
   // product elde edildikten sonra kalan sorgular paralel.
   // shippingInfo = metin/tahmin alanları (ayar okunamazsa varsayılanla devam)
   // shippingPrices = parasal alanlar (ayar okunamazsa null → ilgili rozetler gizlenir)
-  const [favRes, shippingInfo, shippingPrices, sameCatProds, variants] = await Promise.all([
+  const [favRes, shippingInfo, shippingPrices, sameCatProds, variants, ratingsRes] = await Promise.all([
     user
       ? adminDb.from("favorites").select("id").eq("userId", user.id).eq("productId", product.id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -75,7 +75,10 @@ export default async function UrunDetayPage({ params }: Props) {
     getShippingSettingsOrNull(),
     getRelatedProductsSameCategory(product.categoryId, product.id),
     getProductVariants(product.id),
+    // Yıldız (aggregateRating): yalnız ONAYLI yorumlardan — test/onaysız yorum Google'a gitmez
+    adminDb.from("product_reviews").select("rating").eq("productId", product.id).eq("isApproved", true),
   ]);
+  const ratings = (ratingsRes.data ?? []).map((r) => Number(r.rating)).filter((n) => n >= 1 && n <= 5);
 
   const isFavorited = !!favRes.data;
 
@@ -132,6 +135,15 @@ export default async function UrunDetayPage({ params }: Props) {
     },
     ...(category && {
       category: category.name,
+    }),
+    ...(ratings.length > 0 && {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1),
+        reviewCount: ratings.length,
+        bestRating: 5,
+        worstRating: 1,
+      },
     }),
   };
 
