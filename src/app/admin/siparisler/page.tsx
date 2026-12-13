@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import OrderFilters from "./OrderFilters";
+import { PageHeader } from "../_shell/ui";
 import OrdersManager, { type AdminOrder } from "./OrdersManager";
 import { orderDesi, toDimensions, type ProductDimensionFields } from "@/lib/shipping/desi";
 
@@ -86,7 +87,7 @@ export default async function AdminSiparislerPage({ searchParams }: Props) {
 
   return (
     <div>
-      <h1 className="font-serif text-3xl text-text mb-6">Siparişler</h1>
+      <PageHeader title="Siparişler" meta={`${managerOrders.length} sipariş`} />
       <Suspense fallback={<div className="h-20 mb-6" />}>
         <OrderFilters />
       </Suspense>

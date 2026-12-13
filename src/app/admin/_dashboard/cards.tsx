@@ -95,7 +95,7 @@ export function WorkQueue({ counts, orders, now }: { counts: Record<string, numb
             const late = o.status !== "PREPARING" && now - new Date(o.createdAt).getTime() > 2 * 86_400_000;
             return (
               <li key={o.id}>
-                <Link href={`/admin/siparisler/${o.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3 md:px-6 hover:bg-bg transition-colors">
+                <Link href={`/siparisler/${o.id}?from=admin`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3 md:px-6 hover:bg-bg transition-colors">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="font-mono text-xs text-text-light">#{o.id.slice(0, 8).toUpperCase()}</span>
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ACT_CLS[o.status] ?? "text-text-light bg-bg"}`}>{ACT_LABEL[o.status] ?? o.status}</span>
@@ -206,7 +206,7 @@ export function RecentActivity({ orders }: { orders: { id: string; status: strin
         <ul className="flex flex-col divide-y divide-border">
           {orders.map((o) => (
             <li key={o.id} className="py-2.5 first:pt-0 last:pb-0">
-              <Link href={`/admin/siparisler/${o.id}`} className="flex items-center justify-between gap-3 hover:opacity-80">
+              <Link href={`/siparisler/${o.id}?from=admin`} className="flex items-center justify-between gap-3 hover:opacity-80">
                 <span className="flex items-center gap-2 min-w-0">
                   <span className="font-mono text-xs text-text-light">#{o.id.slice(0, 8).toUpperCase()}</span>
                   <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ACT_CLS[o.status] ?? "text-text-light bg-bg"}`}>{ACT_LABEL[o.status] ?? o.status}</span>

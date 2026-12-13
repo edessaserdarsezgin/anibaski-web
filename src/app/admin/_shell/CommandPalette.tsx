@@ -46,6 +46,7 @@ export default function CommandPalette() {
       { id: "s-makbuz", label: `Sipariş no: “${q}”`, hint: "Siparişler", href: `/admin/siparisler?q=${enc}` },
       { id: "s-isim", label: `Müşteri adı: “${q}”`, hint: "Siparişler", href: `/admin/siparisler?q=${enc}&sf=isim` },
       { id: "s-urun", label: `Ürün: “${q}”`, hint: "Ürünler", href: `/admin/urunler?q=${enc}` },
+      { id: "s-uye", label: `Üye: “${q}”`, hint: "Üyeler", href: `/admin/uyeler?q=${enc}` },
     ];
     if (!looksLikeReceipt) searches.push(searches.shift()!);
     return [...pages, ...searches];

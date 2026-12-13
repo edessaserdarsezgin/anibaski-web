@@ -11,6 +11,7 @@ import OrderDesiBadge from "./OrderDesiBadge";
 import type { OrderDesiResult } from "@/lib/shipping/desi";
 import OrderNoteInput from "./OrderNoteInput";
 import DeletePhotosButton from "./DeletePhotosButton";
+import { EmptyState, Th, money } from "../_shell/ui";
 
 export type AdminOrder = {
   id: string;
@@ -94,7 +95,7 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
   }
 
   if (!orders.length) {
-    return <p className="text-sm text-text-light bg-white rounded-2xl border border-border p-6">Sipariş bulunamadı.</p>;
+    return <EmptyState card>Bu filtrelere uyan sipariş yok.</EmptyState>;
   }
 
   return (
@@ -133,10 +134,10 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
                   <div>
                     <p className="font-mono text-xs text-text-light">#{order.id.slice(0, 8).toUpperCase()}</p>
                     <p className="text-xs text-text-light mt-0.5">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</p>
-                    {isReprint && <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-accent/40 text-text">Yeniden Baskı</span>}
+                    {isReprint && <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-accent/40 text-text">Yeniden Baskı</span>}
                   </div>
                 </div>
-                <p className="font-semibold text-primary">{Number(order.total).toLocaleString("tr-TR")} ₺</p>
+                <p className="font-semibold text-primary tabular-nums">{money(order.total)}</p>
               </div>
 
               <div className="text-sm">
@@ -155,21 +156,27 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
                 {order.items.length > 2 && <p className="text-xs text-text-light mt-1">+{order.items.length - 2} ürün daha</p>}
               </div>
 
-              <div className="border-t border-border pt-2 flex flex-col gap-2">
+              <div className="border-t border-border pt-3">
                 <OrderStatusSelect orderId={order.id} currentStatus={order.status} currentCode={order.trackingCode} />
-                <OrderTrackingInput orderId={order.id} currentCode={order.trackingCode} currentCarrier={order.carrier} />
-                <OrderDesiBadge desi={order.desi} />
               </div>
 
-              <div className="border-t border-border pt-2">
-                <OrderNoteInput orderId={order.id} currentNote={order.adminNote} />
-              </div>
+              <details className="group border-t border-border pt-2">
+                <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-sm font-semibold text-text-light">
+                  <span>Kargo, not ve makbuz{order.trackingCode ? " · kargo kodu var" : ""}{order.adminNote ? " · not var" : ""}</span>
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true" className="transition-transform group-open:rotate-180"><path d="m5 8 5 5 5-5" /></svg>
+                </summary>
+                <div className="flex flex-col gap-3 pt-2">
+                  <OrderTrackingInput orderId={order.id} currentCode={order.trackingCode} currentCarrier={order.carrier} />
+                  <OrderDesiBadge desi={order.desi} />
+                  <OrderNoteInput orderId={order.id} currentNote={order.adminNote} />
+                  <div className="flex items-center gap-4 flex-wrap">
+                    <a href={`/admin/siparisler/${order.id}/makbuz`} target="_blank" rel="noopener noreferrer" className="text-sm text-text-light font-semibold hover:text-text">Makbuzu yazdır</a>
+                    <DeletePhotosButton orderId={order.id} purged={!!order.photosPurgedAt} />
+                  </div>
+                </div>
+              </details>
 
-              <div className="flex items-center gap-4 flex-wrap">
-                <Link href={`/siparisler/${order.id}?from=admin`} className="text-xs text-primary font-semibold">Detayı Görüntüle →</Link>
-                <a href={`/admin/siparisler/${order.id}/makbuz`} target="_blank" rel="noopener noreferrer" className="text-xs text-text-light font-semibold hover:text-text">🧾 Makbuz</a>
-                <DeletePhotosButton orderId={order.id} purged={!!order.photosPurgedAt} />
-              </div>
+              <Link href={`/siparisler/${order.id}?from=admin`} className="text-sm text-primary font-semibold py-1">Siparişin detayı</Link>
             </div>
           );
         })}
@@ -181,16 +188,16 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
           <table className="w-full text-sm">
             <thead className="border-b border-border bg-bg">
               <tr className="text-text-light">
-                <th className="px-4 py-3">
+                <th scope="col" className="px-4 py-3">
                   <input type="checkbox" checked={allSelected} onChange={toggleAll} className="w-4 h-4 accent-primary" aria-label="Tümünü seç" />
                 </th>
-                <th className="text-left px-4 py-3 font-semibold">Sipariş</th>
-                <th className="text-left px-4 py-3 font-semibold">Müşteri</th>
-                <th className="text-left px-4 py-3 font-semibold">Ürünler</th>
-                <th className="text-left px-4 py-3 font-semibold">Durum</th>
-                <th className="text-left px-4 py-3 font-semibold">Kargo Kodu</th>
-                <th className="text-right px-6 py-3 font-semibold">Toplam</th>
-                <th className="px-4 py-3" />
+                <Th>Sipariş</Th>
+                <Th>Müşteri</Th>
+                <Th>Ürünler</Th>
+                <Th>Durum</Th>
+                <Th>Kargo kodu</Th>
+                <Th align="right">Toplam</Th>
+                <Th><span className="sr-only">İşlemler</span></Th>
               </tr>
             </thead>
             <tbody>
@@ -206,7 +213,7 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
                       <td className="px-4 py-4">
                         <p className="font-mono text-text-light text-xs">#{order.id.slice(0, 8).toUpperCase()}</p>
                         <p className="text-xs text-text-light mt-0.5">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</p>
-                        {order.type === "reprint" && <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-accent/40 text-text">Yeniden Baskı</span>}
+                        {order.type === "reprint" && <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-accent/40 text-text">Yeniden Baskı</span>}
                       </td>
                       <td className="px-4 py-4 text-text-light">
                         <p className="text-text font-semibold text-xs">{buyerName}</p>
@@ -228,10 +235,10 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
                         <OrderTrackingInput orderId={order.id} currentCode={order.trackingCode} currentCarrier={order.carrier} />
                         <OrderDesiBadge desi={order.desi} />
                       </td>
-                      <td className="px-6 py-4 text-right font-semibold text-primary">{Number(order.total).toLocaleString("tr-TR")} ₺</td>
+                      <td className="px-4 py-4 text-right font-semibold text-primary tabular-nums whitespace-nowrap">{money(order.total)}</td>
                       <td className="px-4 py-4 whitespace-nowrap">
                         <Link href={`/siparisler/${order.id}?from=admin`} className="text-xs text-primary hover:underline font-semibold">Detay</Link>
-                        <a href={`/admin/siparisler/${order.id}/makbuz`} target="_blank" rel="noopener noreferrer" className="block mt-1 text-xs text-text-light hover:text-text font-semibold">🧾 Makbuz</a>
+                        <a href={`/admin/siparisler/${order.id}/makbuz`} target="_blank" rel="noopener noreferrer" className="block mt-1 text-xs text-text-light hover:text-text font-semibold">Makbuz</a>
                         <div className="mt-1"><DeletePhotosButton orderId={order.id} purged={!!order.photosPurgedAt} /></div>
                       </td>
                     </tr>
