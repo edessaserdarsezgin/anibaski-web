@@ -21,14 +21,14 @@ export type PageRegistryEntry = {
 export const SEO_DEFAULTS: SeoSettings = {
   siteName: "AnıBaskı",
   defaultDescription:
-    "Dijital anılarınızı fotoğraf baskısı, fotokitap, tablo ve kişisel hediyelere dönüştürün. Türkiye'nin en hızlı fotoğraf baskı platformu.",
+    "Fotoğraflarını online yükle; klasik baskı, polaroid, kanvas tablo, gizli portre, fotoğraflı kupa ve magnet olarak kapına gelsin.",
   defaultOgImage: "",
   googleVerification: "",
   bingVerification: "",
 };
 
 export const PAGE_REGISTRY: PageRegistryEntry[] = [
-  { path: "/", label: "Ana Sayfa", defaultTitle: "AnıBaskı | Anılarınızı Dokunulur Kılın", defaultDescription: "Dijital anılarınızı fotoğraf baskısı, fotokitap, tablo ve kişisel hediyelere dönüştürün. Türkiye'nin en hızlı fotoğraf baskı platformu." },
+  { path: "/", label: "Ana Sayfa", defaultTitle: "Online Fotoğraf Baskı ve Kişiye Özel Hediyeler | AnıBaskı", defaultDescription: "Fotoğraflarını online yükle; klasik baskı, polaroid, kanvas tablo, gizli portre, fotoğraflı kupa ve magnet olarak kapına gelsin." },
   { path: "/urunler", label: "Ürünler", defaultTitle: "Tüm Ürünler", defaultDescription: "Fotoğraf baskısı, fotokitap, tablo, polaroid ve daha fazlası. Tüm ürünleri keşfedin, anılarınızı kalıcı hediyelere dönüştürün." },
   { path: "/koleksiyonlar", label: "Koleksiyonlar", defaultTitle: "Koleksiyonlar", defaultDescription: "Özenle derlenmiş ürün koleksiyonları: temalara göre seçilmiş fotoğraf baskısı ve hediye fikirleri." },
   { path: "/studyo", label: "AI Stüdyo", defaultTitle: "AI Stüdyo", defaultDescription: "Fotoğraflarınızı yapay zeka ile iyileştirin, netleştirin ve baskıya hazırlayın." },
