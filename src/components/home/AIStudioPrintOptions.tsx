@@ -44,7 +44,7 @@ const OPTIONS = [
   {
     icon: "🖼️",
     name: "Çerçeveli Baskı",
-    desc: "Anında hazır, hediye kutusunda.",
+    desc: "Çerçevesiyle hazır, duvara asmaya uygun.",
     href: "/kategoriler/cerceveler",
     badge: "Hediyelik",
     badgeColor: "bg-amber-100 text-amber-700",
