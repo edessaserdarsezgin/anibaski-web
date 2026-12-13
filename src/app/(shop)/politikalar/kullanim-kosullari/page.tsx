@@ -1,10 +1,12 @@
 import { pageMetadata } from "@/lib/seo";
+import { getCompanyInfo } from "@/lib/company";
 
 export function generateMetadata() {
   return pageMetadata("/politikalar/kullanim-kosullari");
 }
 
-export default function KullanimKosullariPage() {
+export default async function KullanimKosullariPage() {
+  const { email } = await getCompanyInfo();
   return (
     <article>
       <h1>Kullanım Koşulları</h1>
@@ -26,7 +28,7 @@ export default function KullanimKosullariPage() {
       <ul>
         <li>Hesabınızın güvenliğinden siz sorumlusunuz.</li>
         <li>Şifrenizi kimseyle paylaşmayın.</li>
-        <li>Hesabınızda yetkisiz erişim fark ederseniz hemen <strong>destek@anibaski.com</strong> adresine bildirin.</li>
+        <li>Hesabınızda yetkisiz erişim fark ederseniz hemen <strong>{email}</strong> adresine bildirin.</li>
       </ul>
 
       <h2>4. Fotoğraf Yükleme Kuralları</h2>
@@ -68,7 +70,7 @@ export default function KullanimKosullariPage() {
 
       <h2>10. İletişim</h2>
       <p>
-        Sorularınız için: <strong>destek@anibaski.com</strong>
+        Sorularınız için: <strong>{email}</strong>
       </p>
     </article>
   );

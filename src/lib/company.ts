@@ -23,7 +23,7 @@ export type CompanyInfo = {
 export const COMPANY_DEFAULTS: CompanyInfo = {
   name: "AnıBaskı",
   address: "",
-  email: "info@anibaski.com",
+  email: "bilgi@anibaski.com",
   phone: "",
   taxOffice: "",
   taxNo: "",

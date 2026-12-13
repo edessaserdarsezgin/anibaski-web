@@ -67,7 +67,7 @@ export async function sendShippingNotification(params: Params) {
 
     <div style="background:#fdfbf7;padding:16px 32px;border-top:1px solid #ece8e1;text-align:center">
       <p style="margin:0;font-size:12px;color:#8187a2">
-        AnıBaskı · Sorularınız için <a href="mailto:destek@anibaskı.com" style="color:#e07a5f">destek@anibaskı.com</a>
+        AnıBaskı · Sorularınız için <a href="mailto:bilgi@anibaski.com" style="color:#e07a5f">bilgi@anibaski.com</a>
       </p>
     </div>
 

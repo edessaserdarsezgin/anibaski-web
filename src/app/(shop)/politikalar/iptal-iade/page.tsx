@@ -1,10 +1,12 @@
 import { pageMetadata } from "@/lib/seo";
+import { getCompanyInfo } from "@/lib/company";
 
 export function generateMetadata() {
   return pageMetadata("/politikalar/iptal-iade");
 }
 
-export default function IptalIadePage() {
+export default async function IptalIadePage() {
+  const { email } = await getCompanyInfo();
   return (
     <article>
       <h1>İptal ve İade Politikası</h1>
@@ -54,7 +56,7 @@ export default function IptalIadePage() {
         ulaştıysa iade veya yeniden üretim hakkına sahipsiniz. Bu durumlarda:
       </p>
       <ul>
-        <li>Ürünün fotoğraflarını çekerek teslimattan itibaren <strong>3 gün içinde</strong> <strong>destek@anibaski.com</strong> adresine bildirin.</li>
+        <li>Ürünün fotoğraflarını çekerek teslimattan itibaren <strong>3 gün içinde</strong> <strong>{email}</strong> adresine bildirin.</li>
         <li>İnceleme sonucunda ürününüz yeniden üretilir ve gönderilir veya tam ücret iade edilir.</li>
       </ul>
 
@@ -66,14 +68,14 @@ export default function IptalIadePage() {
 
       <h2>4. İade Süreci (Uygun Durumlarda)</h2>
       <ol>
-        <li><strong>destek@anibaski.com</strong> adresine fotoğraf ve sipariş numarası ile başvurun.</li>
+        <li><strong>{email}</strong> adresine fotoğraf ve sipariş numarası ile başvurun.</li>
         <li>İnceleme sonucu 2 iş günü içinde bildirilir.</li>
         <li>Onaylanan iadelerde tutar, ödeme yönteminize göre 5–10 iş günü içinde aktarılır.</li>
       </ol>
 
       <h2>5. İletişim</h2>
       <p>
-        Sorularınız için: <strong>destek@anibaski.com</strong>
+        Sorularınız için: <strong>{email}</strong>
       </p>
     </article>
   );

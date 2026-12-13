@@ -86,12 +86,12 @@ export default async function GizlilikPage() {
         <li>Kanuna aykırı işleme nedeniyle zarara uğramanız halinde zararın giderilmesini talep etme</li>
       </ul>
       <p>
-        Haklarınızı kullanmak için <strong>destek@anibaski.com</strong> adresine yazılı başvuruda bulunabilirsiniz.
+        Haklarınızı kullanmak için <strong>{c.email}</strong> adresine yazılı başvuruda bulunabilirsiniz.
       </p>
 
       <h2>9. İletişim</h2>
       <p>
-        Gizlilik politikamıza ilişkin sorularınız için: <strong>destek@anibaski.com</strong>
+        Gizlilik politikamıza ilişkin sorularınız için: <strong>{c.email}</strong>
       </p>
     </article>
   );
