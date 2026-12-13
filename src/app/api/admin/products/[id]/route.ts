@@ -29,7 +29,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const body = await req.json();
   const { name, slug, basePrice, categoryId, description, images, specs, isActive, requiresPhotoUpload, photoCount, mockupTemplateUrl, metaTitle, metaDescription } = body;
 
-  const { data: existing } = await admin.supabase.from("products").select("slug").eq("id", id).single();
+  const { data: existing } = await admin.supabase.from("products").select('slug, "isActive"').eq("id", id).single();
 
   const updateData: Record<string, unknown> = { name, slug, basePrice, categoryId, description: description || null, images, specs: specs || null };
   // İndirim/öne-çıkan/ölçü alanları YALNIZCA gövdede geldiyse yazılır. Koşulsuz yazılırsa
@@ -45,7 +45,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.length_cm !== undefined || body.width_cm !== undefined || body.height_cm !== undefined || body.weight_kg !== undefined) {
     Object.assign(updateData, parseDimensionsInput(body));
   }
-  if (typeof isActive === "boolean") updateData.isActive = isActive;
+  // Elle açma/kapama (durum değişirse) kategori işaretini siler: kategori sonradan açılınca bu karar ezilmesin.
+  if (typeof isActive === "boolean") {
+    updateData.isActive = isActive;
+    if (existing && existing.isActive !== isActive) updateData.deactivated_by_category = null;
+  }
   if (typeof body.cod_allowed === "boolean") updateData.cod_allowed = body.cod_allowed;
   if (body.order_note !== undefined) updateData.order_note = typeof body.order_note === "string" && body.order_note.trim() ? body.order_note.trim() : null;
   if (typeof requiresPhotoUpload === "boolean") {

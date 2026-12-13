@@ -14,6 +14,7 @@ export default function AdminKategorilerPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ name: "", slug: "", description: "", parentId: "", imageUrl: "", show_on_home: false, home_position: 0, metaTitle: "", metaDescription: "", hero_image: "", theme_color: "", cta_label: "", cta_href: "" });
   const [dragId, setDragId] = useState<string | null>(null);
@@ -89,11 +90,17 @@ export default function AdminKategorilerPage() {
     setCategories(cs => cs.map(c =>
       c.id === cat.id || c.parentId === cat.id ? { ...c, is_active: next } : c
     ));
-    await fetch("/api/admin/categories", {
+    const res = await fetch("/api/admin/categories", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: cat.id, is_active: next }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { setNotice(`"${cat.name}" güncellenemedi: ${data.error ?? "hata"}`); return; }
+    const n = data.productsChanged ?? 0;
+    setNotice(next
+      ? `"${cat.name}" açıldı.${n ? ` Kategoriyle birlikte kapanmış ${n} ürün geri açıldı.` : ""}`
+      : `"${cat.name}" pasife alındı.${n ? ` Başka aktif kategorisi olmayan ${n} ürün de pasife alındı.` : ""}`);
   }
 
   /** Sürükleneni hedefin bulunduğu konuma taşı (yalnızca aynı seviye — aynı üst kategori). */
@@ -144,6 +151,9 @@ export default function AdminKategorilerPage() {
   return (
     <div>
       <h1 className="font-serif text-3xl text-text mb-8">Kategoriler</h1>
+      {notice && (
+        <p role="status" className="mb-6 text-sm text-text bg-accent/20 border border-accent/40 rounded-lg px-4 py-2">{notice}</p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Yeni Kategori */}

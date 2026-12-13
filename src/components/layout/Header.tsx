@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { getReadyMadeCategoryIds } from "@/lib/readyMade";
+import { getReadyMadeCategoryIds, READY_MADE_SLUG } from "@/lib/readyMade";
 import CartCount from "./CartCount";
 import UserMenu from "./UserMenu";
 import MobileMenu from "./MobileMenu";
@@ -24,6 +24,8 @@ export default async function Header() {
     adminDb.from("categories").select("id, name, slug, parentId, imageUrl").eq("is_active", true).order("sort_order").order("name"),
     getReadyMadeCategoryIds(),
   ]);
+  // Elle yazılmış "Hazır Ürünler" linki de kategori pasifse gizlenir.
+  const showReadyMade = (cats ?? []).some((c) => c.slug === READY_MADE_SLUG);
   const menuTree = (cats ?? [])
     .filter((c) => !c.parentId && !readyMadeIds.includes(c.id))
     .map((parent) => ({
@@ -97,11 +99,11 @@ export default async function Header() {
             )}
           </div>
 
-          <MobileMenu isAdmin={isAdmin} categories={menuTree} />
+          <MobileMenu isAdmin={isAdmin} categories={menuTree} showReadyMade={showReadyMade} />
         </div>
       </div>
 
-      <HeaderCategoryBar categories={menuTree} />
+      <HeaderCategoryBar categories={menuTree} showReadyMade={showReadyMade} />
 
       {/* Arama — md/mobilde alt satırda (lg'de üst satıra taşınır) */}
       <div className="lg:hidden border-t border-border px-4 py-2.5">

@@ -20,7 +20,7 @@ function Chevron({ open }: { open: boolean }) {
 
 const link = "px-2.5 py-1.5 rounded-lg text-base font-bold whitespace-nowrap transition-colors";
 
-export default function HeaderCategoryBar({ categories }: { categories: MenuCategory[] }) {
+export default function HeaderCategoryBar({ categories, showReadyMade }: { categories: MenuCategory[]; showReadyMade: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -47,9 +47,11 @@ export default function HeaderCategoryBar({ categories }: { categories: MenuCate
         <Link href="/urunler" className={`${link} text-text hover:text-primary hover:bg-white`}>
           Tüm Ürünler
         </Link>
-        <Link href="/kategoriler/hazir-urunler" className={`${link} text-text hover:text-primary hover:bg-white`}>
-          Hazır Ürünler
-        </Link>
+        {showReadyMade && (
+          <Link href="/kategoriler/hazir-urunler" className={`${link} text-text hover:text-primary hover:bg-white`}>
+            Hazır Ürünler
+          </Link>
+        )}
         <Link href="/gizli-portre" className={`${link} text-primary hover:text-primary-hover hover:bg-white`}>
           Gizli Portre
         </Link>

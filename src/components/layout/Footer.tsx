@@ -1,6 +1,16 @@
 import Link from "next/link";
+import { getNavCategories } from "@/lib/catalog";
 
-export default function Footer() {
+// Footer'da elle seçilmiş kategori linkleri; kategori pasifse link gizlenir.
+const FOOTER_CATEGORIES = [
+  { slug: "albumler-ve-kitaplar", label: "Foto Kitap" },
+  { slug: "fotograf-baskilari", label: "Fotoğraf Baskı" },
+  { slug: "duvar-dekorasyonu", label: "Duvar Dekorasyonu" },
+  { slug: "kisiye-ozel-hediyeler", label: "Hediyelikler" },
+];
+
+export default async function Footer() {
+  const activeSlugs = new Set((await getNavCategories()).map((c) => c.slug));
   return (
     <footer className="mt-auto border-t border-border bg-bg pb-16 md:pb-0">
       <div className="max-w-7xl mx-auto px-8 py-12">
@@ -16,10 +26,9 @@ export default function Footer() {
           <div>
             <h3 className="font-serif text-sm font-semibold text-text mb-3">Kategoriler</h3>
             <ul className="space-y-2 text-sm text-text-light">
-              <li><Link href="/kategoriler/albumler-ve-kitaplar" className="hover:text-primary transition-colors">Foto Kitap</Link></li>
-              <li><Link href="/kategoriler/fotograf-baskilari" className="hover:text-primary transition-colors">Fotoğraf Baskı</Link></li>
-              <li><Link href="/kategoriler/duvar-dekorasyonu" className="hover:text-primary transition-colors">Duvar Dekorasyonu</Link></li>
-              <li><Link href="/kategoriler/kisiye-ozel-hediyeler" className="hover:text-primary transition-colors">Hediyelikler</Link></li>
+              {FOOTER_CATEGORIES.filter((c) => activeSlugs.has(c.slug)).map((c) => (
+                <li key={c.slug}><Link href={`/kategoriler/${c.slug}`} className="hover:text-primary transition-colors">{c.label}</Link></li>
+              ))}
               <li><Link href="/gizli-portre" className="hover:text-primary transition-colors">Gizli Portre Tablo</Link></li>
               <li><Link href="/koleksiyonlar" className="hover:text-primary transition-colors">Koleksiyonlar</Link></li>
             </ul>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateTag } from "next/cache";
 import { recordSlugChange } from "@/lib/slugHistory";
+import { deactivateOrphanProducts, reactivateMarkedProducts } from "@/lib/categoryCascade";
 
 export async function GET() {
   const admin = await requireAdmin();
@@ -89,18 +90,30 @@ export async function PATCH(req: NextRequest) {
     await recordSlugChange(admin.supabase, "category", id, oldSlug, body.slug);
   }
 
-  // Aktif/pasif değişimi üst kategoriden alt kategorilere yayılır (üst dalı yönetir).
+  // Aktif/pasif değişimi üst kategoriden alt kategorilere yayılır (üst dalı yönetir),
+  // oradan da ürünlere (bkz. lib/categoryCascade).
+  let productsChanged = 0;
   if ("is_active" in patch) {
-    const { error: cascadeErr } = await admin.supabase
+    const { data: children, error: cascadeErr } = await admin.supabase
       .from("categories")
       .update({ is_active: patch.is_active })
-      .eq("parentId", id);
+      .eq("parentId", id)
+      .select("id");
     if (cascadeErr) return NextResponse.json({ error: cascadeErr.message }, { status: 500 });
+
+    const affected = [id, ...(children ?? []).map((c: { id: string }) => c.id)];
+    try {
+      productsChanged = patch.is_active
+        ? await reactivateMarkedProducts(admin.supabase, affected)
+        : await deactivateOrphanProducts(admin.supabase, affected, id);
+    } catch (e) {
+      return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    }
   }
 
   revalidateTag("categories", "max");
   revalidateTag("products", "max");
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, productsChanged });
 }
 
 // Bulk sıralama — sürükle-bırak sonrası [{id, sort_order}] listesi.
