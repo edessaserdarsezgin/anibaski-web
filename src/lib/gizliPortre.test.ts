@@ -25,7 +25,7 @@ describe("buildGizliPortreProduct", () => {
       isActive: false,
       requiresPhotoUpload: true,
       photoCount: 1,
-      categoryId: "7436b965-1653-471f-8f31-8521abc4ed15",
+      categoryId: "d90afb80-c40f-4592-9f3a-a5b3a9c68abe",
       length_cm: 62, width_cm: 62, height_cm: 6, weight_kg: 1.5,
     });
   });
