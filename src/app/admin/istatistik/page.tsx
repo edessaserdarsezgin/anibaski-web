@@ -2,7 +2,9 @@ import { unstable_noStore as noStore } from "next/cache";
 import {
   parseDonem, donemToFromIso, fetchAdminStats,
   aggregateCoupons, aggregateDiscount, aggregateSource, aggregateCampaigns, aggregateAi,
+  fetchProductInsights,
 } from "@/lib/adminStats";
+import { Trending, LeastSold, ReprintStats, AiFunnel } from "../_dashboard/cards";
 import DonemSecici from "./DonemSecici";
 
 export const metadata = { title: "İstatistik | Admin" };
@@ -18,7 +20,8 @@ export default async function IstatistikPage({ searchParams }: Props) {
   noStore();
   const { donem: raw } = await searchParams;
   const donem = parseDonem(raw);
-  const data = await fetchAdminStats(donemToFromIso(donem));
+  const fromIso = donemToFromIso(donem);
+  const [data, insights] = await Promise.all([fetchAdminStats(fromIso), fetchProductInsights(fromIso)]);
 
   const coupons = aggregateCoupons(data.orders);
   const discount = aggregateDiscount(data.orders);
@@ -50,6 +53,14 @@ export default async function IstatistikPage({ searchParams }: Props) {
             <p className="font-serif text-2xl text-text">{c.value}</p>
           </div>
         ))}
+      </div>
+
+      {/* Ürün hareketi (Genel Bakış'tan taşındı) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <Trending items={insights.trending} />
+        <LeastSold items={insights.leastSold} />
+        <ReprintStats stats={insights.reprint} />
+        <AiFunnel data={insights.aiFunnel} />
       </div>
 
       {/* Kupon kullanımı */}

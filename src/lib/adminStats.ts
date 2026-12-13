@@ -1,6 +1,7 @@
 // Admin istatistik veri katmanı — dönem yardımcıları, veri çekme, saf aggregator'lar.
 // Tüm DB erişimi createAdminClient ile. Aggregator'lar saf (DB'siz test edilebilir).
 import { createAdminClient } from "@/lib/supabase/server";
+import { COMPLETED_ORDER_FILTER } from "@/lib/adminWork";
 
 export type Donem = "gun" | "hafta" | "ay" | "tum";
 
@@ -166,10 +167,15 @@ type AttentionProduct = { id: string; name: string; isActive: boolean | null; im
 type DashCoupon = { code: string; expires_at: string | null; is_active: boolean; discount_type: string; discount_value: number | string };
 type DashCampaign = { title: string; is_active: boolean; coupon_code: string | null };
 
+export type QueueOrder = {
+  id: string; status: string; total: number | string; createdAt: string;
+  buyerName: string | null; city: string | null; itemCount: number;
+};
+
 export type DashboardData = {
   current: DashOrder[];
   previous: DashOrder[];
-  actionCounts: Record<string, number>;
+  queue: QueueOrder[];
   series30: { day: string; total: number; count: number }[];
   topProducts: { name: string; quantity: number; revenue: number }[];
   ai: { total: number; success: number; granted: number };
@@ -177,10 +183,6 @@ export type DashboardData = {
   campaigns: DashCampaign[];
   attention: AttentionProduct[];
   recent: { id: string; status: string; total: number | string; createdAt: string }[];
-  leastSold: { name: string; slug: string; orderCount: number }[];
-  trending: { name: string; quantity: number }[];
-  reprint: { total: number; reasons: { reason: string; count: number }[]; rate: number };
-  aiFunnel: { studioUsers: number; converted: number; conversion: number | null; byTool: { tool: string; count: number }[] };
 };
 
 // Tamamlanmış sipariş = cod ∨ paid (mevcut kuralla aynı)
@@ -192,8 +194,6 @@ export async function fetchDashboardData(fromIso: string | null, prevFromIso: st
   const now = new Date().toISOString();
   const thirty = new Date(); thirty.setDate(thirty.getDate() - 30);
   const thirtyIso = thirty.toISOString();
-  const seven = new Date(); seven.setDate(seven.getDate() - 7);
-  const sevenIso = seven.toISOString();
 
   let curQ = db.from("orders").select(`total, "createdAt", "paymentMethod", "paymentStatus", "userId"`).neq("type", "reprint");
   if (fromIso) curQ = curQ.gte("createdAt", fromIso);
@@ -202,24 +202,19 @@ export async function fetchDashboardData(fromIso: string | null, prevFromIso: st
   if (prevFromIso && fromIso) prevQ = prevQ.gte("createdAt", prevFromIso).lt("createdAt", fromIso);
   else prevQ = prevQ.gte("createdAt", now); // tüm zamanlar → boş önceki
 
-  const statuses = ["PENDING", "PREPARING", "SHIPPED", "CANCEL_REQUESTED"];
-
-  // Aksiyon şeridi = operasyonel fulfillment kuyruğu (ciro değil): reprint de
-  // basılmayı bekleyen iştir → type filtresi YOK (ciro/KPI sorguları reprint'i
-  // ayrıca neq('type','reprint') ile dışlar). Tıklama /admin/siparisler?status=
-  // de tüm türleri gösterdiği için tutarlı.
-  const [{ data: current }, { data: previous }, ...statusCounts] = await Promise.all([
-    curQ, prevQ,
-    ...statuses.map((s) =>
-      db.from("orders").select("id", { count: "exact", head: true }).eq("status", s)
-    ),
-  ]);
-
   const [
+    { data: current }, { data: previous }, { data: queueRaw },
     { data: series }, { data: items }, { data: jobs }, { data: grants },
     { data: coupons }, { data: campaigns }, { data: products }, { data: recentRaw },
-    { data: leastSoldRaw }, { data: trendItems }, { data: reprintRows }, { count: saleCount },
   ] = await Promise.all([
+    curQ, prevQ,
+    // İş kuyruğu: basılmayı/karar bekleyen siparişler, en eskisi önce. Reprint de iştir → type filtresi yok.
+    db.from("orders")
+      .select(`id, status, total, "createdAt", items:order_items(id), address:addresses!orders_addressId_fkey("fullName", city), buyer:profiles!orders_userId_fkey("fullName")`)
+      .in("status", ["CANCEL_REQUESTED", "PENDING", "PREPARING"])
+      .or(COMPLETED_ORDER_FILTER)
+      .order("createdAt", { ascending: true })
+      .limit(8),
     db.from("orders").select(`total, "createdAt", "paymentMethod", "paymentStatus"`).neq("type", "reprint").gte("createdAt", thirtyIso),
     db.from("order_items").select(`quantity, "unitPrice", product:products(name), order:orders!inner("createdAt",type)`).eq("order.type", "sale").gte("order.createdAt", fromIso ?? thirtyIso),
     db.from("studio_jobs").select(`status, "userId", tool`).gte("createdAt", fromIso ?? thirtyIso),
@@ -228,22 +223,24 @@ export async function fetchDashboardData(fromIso: string | null, prevFromIso: st
     db.from("campaigns").select("title, is_active, coupon_code").eq("is_active", true),
     db.from("products").select(`id, name, "isActive", images`),
     db.from("orders").select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus"`).neq("type", "reprint").order("createdAt", { ascending: false }).limit(12),
-    db.from("products_with_order_count").select(`name, slug, "orderCount"`).eq("isActive", true).order("orderCount", { ascending: true }).limit(5),
-    db.from("order_items").select(`quantity, "unitPrice", product:products(name), order:orders!inner("createdAt",type)`).eq("order.type", "sale").gte("order.createdAt", sevenIso),
-    db.from("orders").select(`"reprintReason"`).eq("type", "reprint"),
-    db.from("orders").select("id", { count: "exact", head: true }).eq("type", "sale"),
   ]);
 
-  const actionCounts: Record<string, number> = {};
-  statuses.forEach((s, i) => { actionCounts[s] = statusCounts[i]?.count ?? 0; });
-
-  // AI Stüdyo → sipariş: studio kullanıcıları ∩ sipariş veren (tamamlanmış) kullanıcılar
-  const orderUserIds = new Set(((current ?? []) as DashOrder[]).filter(isPaid).map((o) => o.userId).filter(Boolean) as string[]);
+  type QueueRaw = {
+    id: string; status: string; total: number | string; createdAt: string;
+    items: { id: string }[] | null;
+    address: { fullName: string | null; city: string | null } | null;
+    buyer: { fullName: string | null } | null;
+  };
 
   return {
     current: (current ?? []) as DashOrder[],
     previous: (previous ?? []) as DashOrder[],
-    actionCounts,
+    queue: ((queueRaw ?? []) as unknown as QueueRaw[]).map((o) => ({
+      id: o.id, status: o.status, total: o.total, createdAt: o.createdAt,
+      buyerName: o.address?.fullName ?? o.buyer?.fullName ?? null,
+      city: o.address?.city ?? null,
+      itemCount: o.items?.length ?? 0,
+    })),
     series30: dailySeries((series ?? []) as DashOrder[], thirtyIso),
     topProducts: topProducts((items ?? []) as unknown as TopItem[]),
     ai: {
@@ -258,6 +255,45 @@ export async function fetchDashboardData(fromIso: string | null, prevFromIso: st
     // son aktivite: tamamlanmış (cod ∨ paid) son 6 sipariş
     recent: ((recentRaw ?? []) as ({ id: string; status: string; total: number | string; createdAt: string } & { paymentMethod: string | null; paymentStatus: string | null })[])
       .filter(isPaid).slice(0, 6),
+  };
+}
+
+// ─── Ürün hareketi (İstatistik sayfası) ────────────────────────────────
+export type ProductInsights = {
+  leastSold: { name: string; slug: string; orderCount: number }[];
+  trending: { name: string; quantity: number }[];
+  reprint: { total: number; reasons: { reason: string; count: number }[]; rate: number };
+  aiFunnel: { studioUsers: number; converted: number; conversion: number | null; byTool: { tool: string; count: number }[] };
+};
+
+export async function fetchProductInsights(fromIso: string | null): Promise<ProductInsights> {
+  const db = createAdminClient();
+  const thirty = new Date(); thirty.setDate(thirty.getDate() - 30);
+  const seven = new Date(); seven.setDate(seven.getDate() - 7);
+  const sinceIso = fromIso ?? thirty.toISOString();
+
+  let paidQ = db.from("orders").select(`"userId", "paymentMethod", "paymentStatus"`).neq("type", "reprint");
+  if (fromIso) paidQ = paidQ.gte("createdAt", fromIso);
+
+  const [
+    { data: leastSoldRaw }, { data: trendItems }, { data: reprintRows }, { count: saleCount },
+    { data: jobs }, { data: periodOrders },
+  ] = await Promise.all([
+    db.from("products_with_order_count").select(`name, slug, "orderCount"`).eq("isActive", true).order("orderCount", { ascending: true }).limit(5),
+    db.from("order_items").select(`quantity, "unitPrice", product:products(name), order:orders!inner("createdAt",type)`).eq("order.type", "sale").gte("order.createdAt", seven.toISOString()),
+    db.from("orders").select(`"reprintReason"`).eq("type", "reprint"),
+    db.from("orders").select("id", { count: "exact", head: true }).eq("type", "sale"),
+    db.from("studio_jobs").select(`status, "userId", tool`).gte("createdAt", sinceIso),
+    paidQ,
+  ]);
+
+  // AI Stüdyo → sipariş: studio kullanıcıları ∩ sipariş veren (tamamlanmış) kullanıcılar
+  const orderUserIds = new Set(
+    ((periodOrders ?? []) as { userId: string | null; paymentMethod: string | null; paymentStatus: string | null }[])
+      .filter(isPaid).map((o) => o.userId).filter(Boolean) as string[],
+  );
+
+  return {
     leastSold: (leastSoldRaw ?? []) as { name: string; slug: string; orderCount: number }[],
     trending: trendingProducts((trendItems ?? []) as unknown as TopItem[]),
     reprint: reprintStats((reprintRows ?? []) as { reprintReason: string | null }[], saleCount ?? 0),
