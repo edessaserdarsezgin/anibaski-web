@@ -117,6 +117,28 @@ export default async function UrunDetayPage({ params }: Props) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const productUrl = `${siteUrl}/urunler/${product.slug}`;
   const productPrice = Number(product.basePrice).toFixed(2);
+  // "2–3 iş günü" → {min:2,max:3}; okunamazsa teslim süresi JSON-LD'ye eklenmez
+  const dayRange = (t: string) => {
+    const m = t.match(/(\d+)\s*[–-]\s*(\d+)/) ?? t.match(/(\d+)/);
+    return m ? { "@type": "QuantitativeValue", minValue: Number(m[1]), maxValue: Number(m[2] ?? m[1]), unitCode: "DAY" } : null;
+  };
+  const handling = dayRange(shippingInfo.productionTime);
+  const transit = dayRange(shippingInfo.shippingTime);
+  const shippingDetails = shippingPrices
+    ? {
+        "@type": "OfferShippingDetails",
+        shippingRate: {
+          "@type": "MonetaryAmount",
+          currency: "TRY",
+          value: (Number(product.basePrice) >= shippingPrices.freeShippingThreshold ? 0 : shippingPrices.shippingFee).toFixed(2),
+        },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "TR" },
+        ...(handling && transit && {
+          deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: handling, transitTime: transit },
+        }),
+      }
+    : undefined;
+
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -132,6 +154,13 @@ export default async function UrunDetayPage({ params }: Props) {
       price: productPrice,
       availability: "https://schema.org/InStock",
       seller: { "@type": "Organization", name: "AnıBaskı" },
+      ...(shippingDetails && { shippingDetails }),
+      // Tüm ürünler kişiye özel: yasal cayma hakkı yok (iptal-iade sayfası 3.1); kusurda yeniden üretim/iade ayrıca var
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "TR",
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+      },
     },
     ...(category && {
       category: category.name,
