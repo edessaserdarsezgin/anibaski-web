@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCreditStatus, getCreditStats } from "@/lib/studioCredits";
 import CreditAccordion from "./CreditAccordion";
+import { isAiStudioEnabled } from "@/lib/aiStudio";
 import LogoutButton from "./LogoutButton";
 
 export const metadata = { title: "Hesabım", robots: { index: false, follow: false } };
@@ -30,10 +31,12 @@ export default async function ProfilPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/giris?redirect=/profil");
 
-  const [credits, creditStats] = await Promise.all([
+  const [credits, creditStats, aiEnabled] = await Promise.all([
     getCreditStatus(user.id),
     getCreditStats(user.id),
+    isAiStudioEnabled(),
   ]);
+  const menu = aiEnabled ? MENU : MENU.filter((m) => m.href !== "/studyo");
 
   return (
     <div className="max-w-2xl mx-auto px-6 py-10">
@@ -46,7 +49,7 @@ export default async function ProfilPage() {
 
         {/* Menü listesi — Sosyopix tarzı, en üstte */}
         <nav className="bg-white rounded-2xl border border-border overflow-hidden">
-          {MENU.map((item, idx) => (
+          {menu.map((item, idx) => (
             <Link
               key={item.href}
               href={item.href}
@@ -65,8 +68,8 @@ export default async function ProfilPage() {
           ))}
         </nav>
 
-        {/* AI Stüdyo Kredilerim — akordiyon (varsayılan kapalı, sayfa kısa kalsın) */}
-        <CreditAccordion credits={credits} creditStats={creditStats} />
+        {/* Kredilerim — akordiyon (varsayılan kapalı, sayfa kısa kalsın) */}
+        <CreditAccordion credits={credits} creditStats={creditStats} aiEnabled={aiEnabled} />
 
         {/* Çıkış — ayrı kart */}
         <div className="bg-white rounded-2xl border border-border p-2">

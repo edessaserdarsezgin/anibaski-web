@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { isAiStudioEnabled } from "@/lib/aiStudio";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -6,6 +7,7 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const db = createAdminClient();
 
+  const aiEnabled = await isAiStudioEnabled();
   const [{ data: products }, { data: categories }, { data: collections }] = await Promise.all([
     db.from("products").select("slug, createdAt").eq("isActive", true),
     db.from("categories").select("slug, createdAt").eq("is_active", true),
@@ -16,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: BASE, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
     { url: `${BASE}/urunler`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE}/koleksiyonlar`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.6 },
-    { url: `${BASE}/studyo`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
+    ...(aiEnabled ? [{ url: `${BASE}/studyo`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 0.7 }] : []),
     { url: `${BASE}/gizli-portre`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/hakkimizda`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.5 },
     { url: `${BASE}/urun-rehberi`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.6 },

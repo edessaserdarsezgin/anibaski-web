@@ -13,8 +13,10 @@ type Credits = {
 export default function CreditAccordion({
   credits,
   creditStats,
+  aiEnabled,
 }: {
   credits: Credits;
+  aiEnabled: boolean;
   creditStats: React.ComponentProps<typeof CreditStatsView>["stats"];
 }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +37,7 @@ export default function CreditAccordion({
           </svg>
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold text-text">AI Stüdyo Kredilerim</span>
+          <span className="block text-sm font-semibold text-text">Kredilerim</span>
           <span className="block text-xs text-text-light truncate">{shortSummary}</span>
         </span>
         <svg className={`w-4 h-4 text-text-light shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -47,16 +49,22 @@ export default function CreditAccordion({
         <div className="px-5 pb-5">
           <p className="text-sm text-text-light mb-4">
             {credits.balance > 0 ? (
-              <>Şu an <b className="text-primary">{credits.balance}</b> kredin var. Her kredi bir AI işlemi
-                {" "}(bugün en fazla <b className="text-text">{credits.remainingToday}</b> işlem daha) ya da bir 10x15 baskı demek.</>
+              aiEnabled ? (
+                <>Şu an <b className="text-primary">{credits.balance}</b> kredin var. Her kredi bir AI işlemi
+                  {" "}(bugün en fazla <b className="text-text">{credits.remainingToday}</b> işlem daha) ya da bir 10x15 baskı demek.</>
+              ) : (
+                <>Şu an <b className="text-primary">{credits.balance}</b> kredin var. Her kredi bir 10x15 baskı; sepetinden ücretli siparişinle birlikte ekleyebilirsin.</>
+              )
             ) : (
               <>Kredin kalmadı. 750 ₺ ve üzeri baskı siparişlerinde yeniden kredi kazanırsın 🎁</>
             )}
           </p>
           <CreditStatsView stats={creditStats} />
-          <Link href="/studyo" className="mt-4 inline-block text-sm text-primary hover:underline font-semibold">
-            Stüdyoya git →
-          </Link>
+          {aiEnabled && (
+            <Link href="/studyo" className="mt-4 inline-block text-sm text-primary hover:underline font-semibold">
+              Stüdyoya git →
+            </Link>
+          )}
         </div>
       )}
     </section>

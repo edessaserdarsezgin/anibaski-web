@@ -2,12 +2,16 @@ import Link from "next/link";
 import FaqCategory, { type FaqItem } from "@/components/faq/FaqCategory";
 
 import { pageMetadata } from "@/lib/seo";
+import { isAiStudioEnabled } from "@/lib/aiStudio";
 
 export function generateMetadata() {
   return pageMetadata("/sss");
 }
 
-const CATEGORIES: { id: string; title: string; items: FaqItem[] }[] = [
+// ai: yalnız AI Stüdyo açıkken; noAi: AI kapalıyken bu cevap gösterilir (AI'dan bahsetmeyen hâli).
+type Item = FaqItem & { ai?: true; noAi?: FaqItem["a"] };
+
+const CATEGORIES: { id: string; title: string; noAiTitle?: string; items: Item[] }[] = [
   {
     id: "siparis-odeme",
     title: "Sipariş & Ödeme",
@@ -33,7 +37,8 @@ const CATEGORIES: { id: string; title: string; items: FaqItem[] }[] = [
     id: "fotograf-baski",
     title: "Fotoğraf & Baskı Kalitesi",
     items: [
-      { q: "Fotoğrafım baskı için yeterli kalitede mi?", a: <>En iyi sonuç için net ve yüksek çözünürlüklü fotoğraflar öneririz. Düşük çözünürlüklü fotoğraflarınızı <a href="/studyo">AI Stüdyo</a> ile netleştirip büyütebilirsiniz.</> },
+      { q: "Fotoğrafım baskı için yeterli kalitede mi?", a: <>En iyi sonuç için net ve yüksek çözünürlüklü fotoğraflar öneririz. Düşük çözünürlüklü fotoğraflarınızı <a href="/studyo">AI Stüdyo</a> ile netleştirip büyütebilirsiniz.</>,
+        noAi: <>En iyi sonuç için net ve yüksek çözünürlüklü fotoğraflar öneririz. Yükleme sırasında düşük çözünürlüklü fotoğraflar için uyarı görürsünüz; baskıdan önce fotoğraflarınız ayrıca kontrol edilir.</> },
       { q: "Hangi dosya formatları destekleniyor?", a: <>Yaygın görüntü formatları (JPG, PNG vb.) yüklenebilir.</> },
       { q: "Kaç fotoğraf yüklemem gerekir?", a: <>Ürüne göre değişir; kişiye özel ürünlerde gereken fotoğraf adedi ürün sayfasında belirtilir.</> },
       { q: "Fotoğraflarım nasıl saklanıyor?", a: <>Yüklediğiniz fotoğraflar yalnızca siparişinizin üretimi için kullanılır.</> },
@@ -42,12 +47,15 @@ const CATEGORIES: { id: string; title: string; items: FaqItem[] }[] = [
   {
     id: "ai-studyo",
     title: "AI Stüdyo & Krediler",
+    noAiTitle: "Krediler",
     items: [
-      { q: "AI Stüdyo nedir?", a: <>Fotoğraflarınızı baskı öncesi netleştirip büyütmenize ve efekt uygulamanıza yarayan yapay zeka aracıdır (<a href="/studyo">AI Stüdyo</a>).</> },
-      { q: "Kullanmak için üye olmam gerekir mi?", a: <>Evet; araçları kullanmak için giriş yapmanız gerekir. Galeriye herkes göz atabilir.</> },
-      { q: "Ücretsiz mi?", a: <>Üye olduğunuzda 1 kredi hediye edilir. Her AI işlemi 1 kredi kullanır; günde en fazla 5 işlem yapılabilir.</> },
-      { q: "Kredileri nasıl kazanırım?", a: <>750 ₺ ve üzeri baskı siparişinde 1 kredi, sonraki her 250 ₺ için 1 kredi daha kazanırsınız (1000 ₺ → 2, 1250 ₺ → 3 …, sipariş başına en fazla 10). Tutar kargo hariç, indirim sonrası hesaplanır. Krediler 1 yıl geçerlidir.</> },
-      { q: "Kredimi baskıda kullanabilir miyim?", a: <>Evet. Her kredi bir 10x15 fotoğraf baskısıdır. Sepetinde kredin görünür, fotoğraflarını seçip ekleyebilirsin; AI Stüdyo sonuçlarını da &quot;1 krediyle 10x15 bas&quot; ile ekleyebilirsin. Kredi baskıları ücretli bir siparişle birlikte gönderilir ve ücretsiz kargo tutarına sayılmaz. Sipariş iptal edilirse kullanılan kredi iade edilir.</> },
+      { ai: true, q: "AI Stüdyo nedir?", a: <>Fotoğraflarınızı baskı öncesi netleştirip büyütmenize ve efekt uygulamanıza yarayan yapay zeka aracıdır (<a href="/studyo">AI Stüdyo</a>).</> },
+      { ai: true, q: "Kullanmak için üye olmam gerekir mi?", a: <>Evet; araçları kullanmak için giriş yapmanız gerekir. Galeriye herkes göz atabilir.</> },
+      { ai: true, q: "Ücretsiz mi?", a: <>Üye olduğunuzda 1 kredi hediye edilir. Her AI işlemi 1 kredi kullanır; günde en fazla 5 işlem yapılabilir.</> },
+      { q: "Kredileri nasıl kazanırım?", a: <>750 ₺ ve üzeri baskı siparişinde 1 kredi, sonraki her 250 ₺ için 1 kredi daha kazanırsınız (1000 ₺ → 2, 1250 ₺ → 3 …, sipariş başına en fazla 10). Tutar kargo hariç, indirim sonrası hesaplanır. Krediler 1 yıl geçerlidir.</>,
+        noAi: <>Üye olduğunuzda 1 kredi hediye edilir. 750 ₺ ve üzeri baskı siparişinde 1 kredi, sonraki her 250 ₺ için 1 kredi daha kazanırsınız (1000 ₺ → 2, 1250 ₺ → 3 …, sipariş başına en fazla 10). Tutar kargo hariç, indirim sonrası hesaplanır. Krediler 1 yıl geçerlidir.</> },
+      { q: "Kredimi baskıda kullanabilir miyim?", a: <>Evet. Her kredi bir 10x15 fotoğraf baskısıdır. Sepetinde kredin görünür, fotoğraflarını seçip ekleyebilirsin; AI Stüdyo sonuçlarını da &quot;1 krediyle 10x15 bas&quot; ile ekleyebilirsin. Kredi baskıları ücretli bir siparişle birlikte gönderilir ve ücretsiz kargo tutarına sayılmaz. Sipariş iptal edilirse kullanılan kredi iade edilir.</>,
+        noAi: <>Evet. Her kredi bir 10x15 fotoğraf baskısıdır. Sepetinde kredin görünür, fotoğraflarını seçip ekleyebilirsin. Kredi baskıları ücretli bir siparişle birlikte gönderilir ve ücretsiz kargo tutarına sayılmaz. Sipariş iptal edilirse kullanılan kredi iade edilir.</> },
       { q: "Kredilerim dolunca ne olur?", a: <>Yeni bir baskı siparişiyle kredi kazanırsınız; ileride ücretli kredi paketi seçeneği de eklenecek.</> },
     ],
   },
@@ -64,7 +72,8 @@ const CATEGORIES: { id: string; title: string; items: FaqItem[] }[] = [
     id: "hesap-uyelik",
     title: "Hesap & Üyelik",
     items: [
-      { q: "Üye olmak zorunda mıyım?", a: <>Sipariş vermek ve AI Stüdyo&apos;yu kullanmak için üyelik gerekir. E-posta/şifre veya Google ile kayıt olabilirsiniz.</> },
+      { q: "Üye olmak zorunda mıyım?", a: <>Sipariş vermek ve AI Stüdyo&apos;yu kullanmak için üyelik gerekir. E-posta/şifre veya Google ile kayıt olabilirsiniz.</>,
+        noAi: <>Sipariş vermek için üyelik gerekir. E-posta/şifre veya Google ile kayıt olabilirsiniz.</> },
       { q: "Aynı telefon veya e-posta ile iki hesap açılır mı?", a: <>Hayır; her e-posta ve her cep telefonu yalnızca bir hesaba bağlanabilir.</> },
       { q: "Şifremi unuttum, ne yapmalıyım?", a: <>Giriş ekranındaki &quot;Şifremi unuttum&quot; ile e-postanıza sıfırlama bağlantısı gönderebilirsiniz.</> },
       { q: "Adreslerimi nasıl yönetirim?", a: <><Link href="/profil">Profilim</Link>&apos;den adres ekleyip düzenleyebilirsiniz.</> },
@@ -72,14 +81,22 @@ const CATEGORIES: { id: string; title: string; items: FaqItem[] }[] = [
   },
 ];
 
-export default function SssPage() {
+export default async function SssPage() {
+  const aiEnabled = await isAiStudioEnabled();
+  const categories = CATEGORIES.map((c) => ({
+    id: c.id,
+    title: !aiEnabled && c.noAiTitle ? c.noAiTitle : c.title,
+    items: c.items
+      .filter((it) => aiEnabled || !it.ai)
+      .map(({ ai: _ai, noAi, ...it }) => (!aiEnabled && noAi ? { ...it, a: noAi } : it)),
+  }));
   return (
     <div className="max-w-3xl mx-auto px-8 py-12">
       <h1 className="font-serif text-3xl md:text-4xl text-text mb-2">Sıkça Sorulan Sorular</h1>
       <p className="text-text-light mb-8">Aradığınız cevabı aşağıdaki kategorilerde bulabilirsiniz.</p>
 
       <div className="flex flex-wrap gap-2 mb-10">
-        {CATEGORIES.map((c) => (
+        {categories.map((c) => (
           <a key={c.id} href={`#${c.id}`}
             className="px-4 py-2 rounded-full text-sm font-semibold border border-border text-text-light hover:border-primary hover:text-primary hover:bg-primary/5 transition-colors">
             {c.title}
@@ -88,7 +105,7 @@ export default function SssPage() {
       </div>
 
       <div className="flex flex-col gap-10">
-        {CATEGORIES.map((c) => (
+        {categories.map((c) => (
           <FaqCategory key={c.id} id={c.id} title={c.title} items={c.items} />
         ))}
       </div>

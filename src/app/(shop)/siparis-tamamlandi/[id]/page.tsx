@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isAiStudioEnabled } from "@/lib/aiStudio";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
@@ -25,7 +26,7 @@ export default async function SiparisTamamlandiPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/giris?redirect=/siparis-tamamlandi/${id}`);
 
-  const [{ data: order }, shippingInfo, { data: creditGrant }] = await Promise.all([
+  const [{ data: order }, shippingInfo, { data: creditGrant }, aiEnabled] = await Promise.all([
     supabase
       .from("orders")
       .select("id, userId, status, total, subtotal, shippingFee, createdAt, paymentMethod, items:order_items(id, quantity, unitPrice, product:products(name, images, slug, order_note))")
@@ -38,6 +39,7 @@ export default async function SiparisTamamlandiPage({ params }: Props) {
       .eq("orderId", id)
       .eq("source", "order")
       .maybeSingle(),
+    isAiStudioEnabled(),
   ]);
 
   if (!order || order.userId !== user.id) notFound();
@@ -100,16 +102,20 @@ export default async function SiparisTamamlandiPage({ params }: Props) {
           </div>
         )}
 
-        {/* ── AI kredi kazanımı (yalnız grant oluştuysa) ─ */}
+        {/* ── Kredi kazanımı (yalnız grant oluştuysa) ─ */}
         {creditGrant?.amount ? (
           <Link
-            href="/studyo"
+            href={aiEnabled ? "/studyo" : "/sepet"}
             className="anim-up-3 flex items-center gap-4 bg-accent/15 border border-accent/40 rounded-2xl p-5 mb-5 hover:bg-accent/25 transition-colors"
           >
             <span className="text-3xl shrink-0">🎨</span>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-text">Bu siparişle {creditGrant.amount} kredi kazandın!</p>
-              <p className="text-sm text-text-light mt-0.5">Fotoğraflarını yapay zekâ ile iyileştir → Stüdyoya git</p>
+              <p className="text-sm text-text-light mt-0.5">
+                {aiEnabled
+                  ? "Fotoğraflarını yapay zekâ ile iyileştir ya da 10x15 baskıda kullan → Stüdyoya git"
+                  : "Her kredi bir 10x15 baskı; bir sonraki siparişinde sepetinden ekleyebilirsin"}
+              </p>
             </div>
             <span className="text-primary shrink-0">→</span>
           </Link>

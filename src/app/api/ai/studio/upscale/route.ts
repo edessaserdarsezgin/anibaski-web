@@ -5,6 +5,7 @@ import { callAuraSpace } from "@/lib/aiUpscale";
 import { checkAiAllowance, recordSuccess, recordError } from "@/lib/studioCredits";
 import { isRateLimited } from "@/lib/rateLimit";
 import { storeStudioResult } from "@/lib/studioResults";
+import { isAiStudioEnabled } from "@/lib/aiStudio";
 
 export const maxDuration = 60; // AuraSR ~17-34sn; Vercel Pro gerekir (Hobby 10s'de keser)
 
@@ -15,6 +16,9 @@ export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Giriş gerekli" }, { status: 401 });
+  if (!(await isAiStudioEnabled())) {
+    return NextResponse.json({ error: "AI Stüdyo şu an kapalı" }, { status: 403 });
+  }
 
   // 1b. Hız sınırı (kredi yarışını/HF Space hamlelemesini önler)
   if (isRateLimited(`ai-studio:${user.id}`, 15, 60_000)) {

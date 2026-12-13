@@ -6,6 +6,7 @@ import BeforeAfterSlider from "@/components/studio/BeforeAfterSlider";
 
 export const dynamic = "force-dynamic";
 import { pageMetadata } from "@/lib/seo";
+import { isAiStudioEnabled } from "@/lib/aiStudio";
 
 export function generateMetadata() {
   return pageMetadata("/urun-rehberi");
@@ -48,6 +49,8 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 
 export default async function BaskiRehberiPage() {
   const db = createAdminClient();
+  const aiEnabled = await isAiStudioEnabled();
+  const nav = aiEnabled ? NAV : NAV.filter((n) => n.href !== "#ai-studyo");
   const slugs = Array.from(new Set([...GUIDE_NEEDS, ...GUIDE_GIFTS].map((r) => r.slug)));
 
   const { data } = await db
@@ -95,7 +98,7 @@ export default async function BaskiRehberiPage() {
 
       {/* Sticky bölüm menüsü */}
       <nav className="sticky top-0 z-10 -mx-8 px-8 py-3 bg-bg/90 backdrop-blur border-b border-border mb-10 flex flex-wrap gap-2">
-        {NAV.map((n) => (
+        {nav.map((n) => (
           <a
             key={n.href}
             href={n.href}
@@ -168,7 +171,8 @@ export default async function BaskiRehberiPage() {
         </div>
       </section>
 
-      {/* 4 — AI Stüdyo */}
+      {/* 4 — AI Stüdyo (yalnız açıkken) */}
+      {aiEnabled && (
       <section id="ai-studyo" className="scroll-mt-20 mb-14">
         <Eyebrow>AI Stüdyo</Eyebrow>
         <h2 className="font-serif text-3xl text-text mb-3">Fotoğrafın baskıya hazır değil mi?</h2>
@@ -200,6 +204,7 @@ export default async function BaskiRehberiPage() {
           </Link>
         </div>
       </section>
+      )}
 
       {/* 5 — Hediye */}
       <section id="hediye" className="scroll-mt-20 mb-14">

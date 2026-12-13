@@ -6,10 +6,12 @@ import UserMenu from "./UserMenu";
 import MobileMenu from "./MobileMenu";
 import SearchBar from "./SearchBar";
 import StudioCreditBadge from "./StudioCreditBadge";
+import { isAiStudioEnabled } from "@/lib/aiStudio";
 import HeaderCategoryBar from "./HeaderCategoryBar";
 import MobileBottomNav from "./MobileBottomNav";
 
 export default async function Header() {
+  const aiEnabled = await isAiStudioEnabled();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -51,7 +53,7 @@ export default async function Header() {
           <nav className="hidden md:flex items-center gap-3 lg:gap-4 text-base font-bold mr-1 lg:mr-2">
             <Link href="/kampanyalar" className="text-text hover:text-primary transition-colors">Kampanyalar</Link>
             <Link href="/urun-rehberi" className="text-text hover:text-primary transition-colors">Rehber</Link>
-            <Link href="/studyo" className="text-primary hover:text-primary-hover transition-colors whitespace-nowrap">AI Stüdyo</Link>
+            {aiEnabled && <Link href="/studyo" className="text-primary hover:text-primary-hover transition-colors whitespace-nowrap">AI Stüdyo</Link>}
             {isAdmin && <Link href="/admin" className="text-primary hover:text-primary-hover transition-colors">Admin</Link>}
           </nav>
 
@@ -76,7 +78,7 @@ export default async function Header() {
             <CartCount />
           </Link>
 
-          {user && <StudioCreditBadge />}
+          {user && <StudioCreditBadge aiEnabled={aiEnabled} />}
 
           <div className="hidden md:flex items-center gap-2 ml-2">
             {user ? (
@@ -99,7 +101,7 @@ export default async function Header() {
             )}
           </div>
 
-          <MobileMenu isAdmin={isAdmin} categories={menuTree} showReadyMade={showReadyMade} />
+          <MobileMenu isAdmin={isAdmin} categories={menuTree} showReadyMade={showReadyMade} aiEnabled={aiEnabled} />
         </div>
       </div>
 

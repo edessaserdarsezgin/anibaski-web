@@ -8,6 +8,7 @@ interface Props {
   isAdmin: boolean;
   categories?: MenuCategory[];
   showReadyMade?: boolean;
+  aiEnabled?: boolean;
 }
 
 /**
@@ -15,7 +16,7 @@ interface Props {
  * Birincil gezinme (Anasayfa, Kategoriler, Favoriler, Sepet, Hesap) bottom-nav'da;
  * burada 5 sekmeye sığmayanlar var: kategori detayı + özel bölümler.
  */
-export default function MobileMenu({ isAdmin, categories = [], showReadyMade = false }: Props) {
+export default function MobileMenu({ isAdmin, categories = [], showReadyMade = false, aiEnabled = true }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -108,13 +109,15 @@ export default function MobileMenu({ isAdmin, categories = [], showReadyMade = f
               >
                 Ürün Rehberi
               </Link>
-              <Link
-                href="/studyo"
-                onClick={() => setOpen(false)}
-                className="py-3 text-sm font-semibold text-primary hover:text-primary/80 transition-colors border-b border-border"
-              >
-                AI Stüdyo
-              </Link>
+              {aiEnabled && (
+                <Link
+                  href="/studyo"
+                  onClick={() => setOpen(false)}
+                  className="py-3 text-sm font-semibold text-primary hover:text-primary/80 transition-colors border-b border-border"
+                >
+                  AI Stüdyo
+                </Link>
+              )}
 
               {isAdmin && (
                 <Link
