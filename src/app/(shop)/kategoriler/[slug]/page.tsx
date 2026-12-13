@@ -1,5 +1,6 @@
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { resolveSlugRedirect } from "@/lib/slugHistory";
+import { inactiveCategoryRedirect } from "@/lib/inactiveRedirect";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import ProductFilterBar from "@/components/product/ProductFilterBar";
@@ -54,6 +55,8 @@ export default async function KategoriPage({ params, searchParams }: Props) {
   if (!category) {
     const dest = await resolveSlugRedirect("category", slug);
     if (dest) permanentRedirect(`/kategoriler/${dest}`);
+    const fallback = await inactiveCategoryRedirect(slug);
+    if (fallback) redirect(fallback);
     notFound();
   }
 

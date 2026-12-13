@@ -68,6 +68,22 @@
 }
 .dropdown-enter { animation: dropdownIn 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
 
+/* 404 — boş çıkmış polaroid: kare düşer, fotoğraf alanı "banyo olur".
+   Varsayılan hâli zaten görünür; animasyon yalnız süsler. */
+@keyframes printDrop {
+  from { transform: translateY(-14px) rotate(-7deg); }
+  to   { transform: translateY(0) rotate(-3deg); }
+}
+@keyframes printDevelop {
+  from { filter: brightness(1.35) saturate(0) contrast(0.7); }
+  to   { filter: none; }
+}
+.print-drop { transform: rotate(-3deg); animation: printDrop 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.print-develop { animation: printDevelop 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both; }
+@media (prefers-reduced-motion: reduce) {
+  .print-drop, .print-develop { animation: none; }
+}
+
 /* Yatay kaydırıcı — scrollbar gizle (oklarla kaydırılır) */
 .no-scrollbar {
   scrollbar-width: none;
