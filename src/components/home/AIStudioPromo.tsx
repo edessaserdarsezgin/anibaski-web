@@ -6,7 +6,7 @@ import { type StudioTool } from "@/lib/studio";
 
 const EXAMPLES = [
   { label: "Anime", icon: "🌟", before: "/IMG-20240703-WA0002a.jpg", after: "/anibaski-studyoa.png" },
-  { label: "Pixar 3D Karakter", icon: "🧸", before: "/IMG-20240703-WA0002a.jpg", after: "/rahsan-serdar-pixar.png" },
+  { label: "3D Animasyon Karakteri", icon: "🧸", before: "/IMG-20240703-WA0002a.jpg", after: "/ornek-3d-karakter.png" },
   { label: "Pixel Art", icon: "🎮", before: "/deniz-once.jpeg", after: "/deniz-pixelart.png" },
 ];
 

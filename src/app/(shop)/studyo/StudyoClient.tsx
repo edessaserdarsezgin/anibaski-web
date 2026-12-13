@@ -9,7 +9,7 @@ import BeforeAfterSlider from "@/components/studio/BeforeAfterSlider";
 
 const EXAMPLES = [
   { label: "Anime Efekti", before: "/IMG-20240703-WA0002a.jpg", after: "/anibaski-studyoa.png" },
-  { label: "Pixar 3D", before: "/IMG-20240703-WA0002a.jpg", after: "/rahsan-serdar-pixar.png" },
+  { label: "3D Animasyon", before: "/IMG-20240703-WA0002a.jpg", after: "/ornek-3d-karakter.png" },
   { label: "Pixel Art", before: "/deniz-once.jpeg", after: "/deniz-pixelart.png" },
 ];
 
