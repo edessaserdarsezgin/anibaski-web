@@ -7,6 +7,7 @@ import CampaignTiles from "@/components/home/CampaignTiles";
 import ReprintStrip from "@/components/home/ReprintStrip";
 import RecentlyViewed from "@/components/home/RecentlyViewed";
 import TestimonialsStrip from "@/components/home/TestimonialsStrip";
+import LabStory from "@/components/home/LabStory";
 import { createClient } from "@/lib/supabase/server";
 import {
   getHomeCategories,
@@ -202,6 +203,9 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* 6b. Laboratuvar — fotoğrafçı/laboratuvar/dükkân güvencesi */}
+        <LabStory />
 
         {/* 7. Müşteri Yorumları */}
         <TestimonialsStrip />

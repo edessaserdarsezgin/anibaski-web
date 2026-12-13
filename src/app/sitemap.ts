@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/koleksiyonlar`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.6 },
     { url: `${BASE}/studyo`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
     { url: `${BASE}/gizli-portre`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE}/hakkimizda`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.5 },
     { url: `${BASE}/urun-rehberi`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.6 },
     { url: `${BASE}/politikalar/gizlilik`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/politikalar/kullanim-kosullari`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },

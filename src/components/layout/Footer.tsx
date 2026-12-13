@@ -36,6 +36,7 @@ export default async function Footer() {
           <div>
             <h3 className="font-serif text-sm font-semibold text-text mb-3">Yardım</h3>
             <ul className="space-y-2 text-sm text-text-light">
+              <li><Link href="/hakkimizda" className="hover:text-primary transition-colors">Hakkımızda</Link></li>
               <li><Link href="/siparisler" className="hover:text-primary transition-colors">Sipariş Takibi</Link></li>
               <li><Link href="/teslimat" className="hover:text-primary transition-colors">Teslimat</Link></li>
               <li><Link href="/sss" className="hover:text-primary transition-colors">S.S.S</Link></li>
