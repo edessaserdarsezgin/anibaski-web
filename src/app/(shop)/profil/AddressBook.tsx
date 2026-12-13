@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import CitySelect from "@/components/ui/CitySelect";
-import DistrictSelect from "@/components/ui/DistrictSelect";
+import AddressFields, { emptyAddressForm } from "@/components/address/AddressFields";
 import { cityCodeFromName } from "@/lib/shipping/cities";
-import { normalizeDistrict } from "@/lib/shipping/districts";
 
 type Address = {
   id: string; title: string; fullName: string; phone: string;
@@ -12,21 +10,18 @@ type Address = {
   city_code?: string | null;
 };
 
-const emptyForm = { title: "", fullName: "", phone: "", address: "", city: "", district: "", zip: "", cityCode: "" };
 
 export default function AddressBook({ initial }: { initial: Address[] }) {
   const [addresses, setAddresses] = useState<Address[]>(initial);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(emptyAddressForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const inputCls = "px-4 py-2.5 rounded-lg border border-border bg-bg text-sm outline-none focus:border-primary transition-colors";
-
   function openAdd() {
     setEditId(null);
-    setForm(emptyForm);
+    setForm(emptyAddressForm);
     setError("");
     setShowForm(true);
   }
@@ -112,27 +107,7 @@ export default function AddressBook({ initial }: { initial: Address[] }) {
           <p className="text-sm font-semibold text-text">
             {editId ? "Adresi Düzenle" : "Yeni Adres"}
           </p>
-          <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-            required className={inputCls} placeholder="Adres başlığı (ör: Ev, İş)" />
-          <div className="grid grid-cols-2 gap-3">
-            <input value={form.fullName} onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))}
-              required className={inputCls} placeholder="Ad Soyad" />
-            <input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-              required className={inputCls} placeholder="Telefon" type="tel" />
-            <CitySelect city={form.city} cityCode={form.cityCode}
-              onChange={next => setForm(f => ({
-                ...f, ...next,
-                // İl değişti: eski ilçe yeni ilde yoksa temizlenir — Ankara'nın Keçiören'i
-                // İstanbul adresinde kalmamalı.
-                district: normalizeDistrict(next.cityCode, f.district) ?? "",
-              }))} />
-            <DistrictSelect cityCode={form.cityCode} district={form.district}
-              onChange={district => setForm(f => ({ ...f, district }))} />
-          </div>
-          <textarea value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
-            required rows={2} className={inputCls + " resize-none"} placeholder="Mahalle, cadde, sokak, bina no, daire no" />
-          <input value={form.zip} onChange={e => setForm(f => ({ ...f, zip: e.target.value }))}
-            className={inputCls} placeholder="Posta kodu (opsiyonel)" />
+          <AddressFields form={form} setForm={setForm} />
 
           {error && <p className="text-sm text-red-500 bg-red-50 border border-red-100 rounded-lg px-4 py-2">{error}</p>}
 

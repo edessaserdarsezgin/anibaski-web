@@ -4,9 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/hooks/useCart";
-import CitySelect from "@/components/ui/CitySelect";
-import DistrictSelect from "@/components/ui/DistrictSelect";
-import { normalizeDistrict } from "@/lib/shipping/districts";
+import AddressFields, { emptyAddressForm } from "@/components/address/AddressFields";
 import LegalModal from "@/components/legal/LegalModal";
 import CaymaHakkiDoc from "@/components/legal/CaymaHakkiDoc";
 import OnBilgilendirmeDoc from "@/components/legal/OnBilgilendirmeDoc";
@@ -20,7 +18,6 @@ type Address = {
   address: string; city: string; district: string; zip: string | null;
 };
 
-const emptyForm = { title: "", fullName: "", phone: "", address: "", city: "", district: "", zip: "", cityCode: "" };
 
 type PaymentMethod = "credit_card" | "cod";
 
@@ -38,11 +35,9 @@ function AddressPicker({
   onSelect: (id: string) => void;
 }) {
   const [showForm, setShowForm] = useState(addresses.length === 0);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(emptyAddressForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  const inputCls = "px-4 py-2.5 rounded-lg border border-border bg-bg text-sm outline-none focus:border-primary transition-colors";
 
   async function handleSave() {
     if (!form.title || !form.fullName || !form.phone || !form.city || !form.district || !form.address) {
@@ -61,7 +56,7 @@ function AddressPicker({
     onSelect(data.id);
     setShowForm(false);
     setSaving(false);
-    setForm(emptyForm);
+    setForm(emptyAddressForm);
   }
 
   return (
@@ -96,26 +91,7 @@ function AddressPicker({
       ) : (
         <div className="rounded-xl border border-primary p-4 flex flex-col gap-3">
           <p className="text-sm font-semibold text-text">Yeni Adres</p>
-          <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-            className={inputCls} placeholder="Adres başlığı (ör: Ev, İş)" />
-          <div className="grid grid-cols-2 gap-3">
-            <input value={form.fullName} onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))}
-              className={inputCls} placeholder="Ad Soyad" />
-            <input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-              className={inputCls} placeholder="Telefon" type="tel" />
-            <CitySelect city={form.city} cityCode={form.cityCode}
-              onChange={next => setForm(f => ({
-                ...f, ...next,
-                // İl değişince eski ilçe yeni ilde yoksa temizlenir.
-                district: normalizeDistrict(next.cityCode, f.district) ?? "",
-              }))} />
-            <DistrictSelect cityCode={form.cityCode} district={form.district}
-              onChange={district => setForm(f => ({ ...f, district }))} />
-          </div>
-          <textarea value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
-            rows={2} className={inputCls + " resize-none"} placeholder="Mahalle, cadde, sokak, bina no, daire no" />
-          <input value={form.zip} onChange={e => setForm(f => ({ ...f, zip: e.target.value }))}
-            className={inputCls} placeholder="Posta kodu (opsiyonel)" />
+          <AddressFields form={form} setForm={setForm} required={false} />
           {error && <p className="text-sm text-red-500">{error}</p>}
           <div className="flex gap-2">
             <button type="button" disabled={saving} onClick={handleSave}
