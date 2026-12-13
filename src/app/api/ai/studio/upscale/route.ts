@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { callAuraSpace } from "@/lib/aiUpscale";
 import { checkAiAllowance, recordSuccess, recordError } from "@/lib/studioCredits";
 import { isRateLimited } from "@/lib/rateLimit";
+import { storeStudioResult } from "@/lib/studioResults";
 
 export const maxDuration = 60; // AuraSR ~17-34sn; Vercel Pro gerekir (Hobby 10s'de keser)
 
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Çok fazla istek. Lütfen biraz bekleyin." }, { status: 429 });
   }
 
-  // 2. Kredi kontrolü (günlük ücretsiz + kazanılmış)
+  // 2. Kredi + günlük sınır kontrolü
   const allowance = await checkAiAllowance(user.id);
   if (!allowance.ok) {
     return allowance.reason === "daily"
@@ -47,10 +48,11 @@ export async function POST(req: NextRequest) {
   // 5. Upscale + kredi/job kaydı
   try {
     const out = await callAuraSpace(normalized);
-    await recordSuccess(user.id, "upscale");
+    const resultPath = await storeStudioResult(user.id, out);
+    const jobId = await recordSuccess(user.id, "upscale", resultPath);
     return new NextResponse(new Uint8Array(out), {
       status: 200,
-      headers: { "Content-Type": "image/webp" },
+      headers: { "Content-Type": "image/webp", ...(resultPath && jobId ? { "X-Studio-Job-Id": jobId } : {}) },
     });
   } catch {
     await recordError(user.id, "upscale");

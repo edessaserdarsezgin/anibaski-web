@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { type StudioTool } from "@/lib/studio";
 import { upscaleViaServer, editViaServer, UpscaleError } from "@/lib/upscaleClient";
+import type { StudioResult } from "@/lib/studioResults";
 import BeforeAfterSlider from "@/components/studio/BeforeAfterSlider";
 
 const EXAMPLES = [
@@ -33,6 +34,8 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
   const [afterUrl, setAfterUrl] = useState<string | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [results, setResults] = useState<StudioResult[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [credits, setCredits] = useState<{ balance: number; remainingToday: number; dailyLimit: number } | null>(null);
@@ -60,6 +63,15 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
       .then((d) => setTools(d))
       .catch(() => setTools([]));
   }, []);
+
+  // Önceki sonuçlar (90 gün saklanır, yalnız baskıya gönderilir)
+  function loadResults() {
+    fetch("/api/ai/studio/results")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setResults(Array.isArray(d) ? d : []))
+      .catch(() => {});
+  }
+  useEffect(() => { if (isLoggedIn) loadResults(); }, [isLoggedIn]);
 
   const creditThresholdText = (creditInfo?.start ?? 750).toLocaleString("tr-TR");
   const creditStepText = (creditInfo?.step ?? 250).toLocaleString("tr-TR");
@@ -98,11 +110,13 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
     scrollTop();
     try {
       const before = URL.createObjectURL(file);
-      const after = tool.engine === "edit"
+      const out = tool.engine === "edit"
         ? await editViaServer(file, tool.slug)
         : await upscaleViaServer(file);
       setBeforeUrl(before);
-      setAfterUrl(after);
+      setAfterUrl(out.url);
+      setJobId(out.jobId);
+      loadResults();
       setStep("result");
       scrollTop();
       // Header rozeti + diğer dinleyiciler anında tazelensin (sayfa yenilemeden)
@@ -117,12 +131,22 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
     }
   }
 
-  async function goToPrint() {
-    if (!afterUrl) return;
+  // Sonucu baskıya aktar: kayıtlı sonuç sunucuda kopyalanır; kayıt yoksa (R2 hatası) eldeki görsel yüklenir.
+  async function goToPrint(id: string | null = jobId) {
+    if (!id && !afterUrl) return;
     setBusy(true);
     setError(null);
     try {
-      const blob = await (await fetch(afterUrl)).blob();
+      if (id) {
+        const res = await fetch(`/api/ai/studio/results/${id}/print`, { method: "POST" });
+        if (res.status === 401) { router.push("/giris?redirect=/studyo"); return; }
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error((d as { error?: string }).error ?? "Baskıya aktarılamadı");
+        sessionStorage.setItem("studioEnhancedImage", (d as { url: string }).url);
+        router.push("/urunler");
+        return;
+      }
+      const blob = await (await fetch(afterUrl!)).blob();
       const f = new File([blob], "studio-result.png", { type: blob.type || "image/png" });
       const fd = new FormData();
       fd.append("file", f);
@@ -143,7 +167,7 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
   }
 
   function reset() {
-    setFile(null); setBeforeUrl(null); setAfterUrl(null); setError(null); setTool(null); setStep("gallery");
+    setFile(null); setBeforeUrl(null); setAfterUrl(null); setJobId(null); setError(null); setTool(null); setStep("gallery");
     scrollTop();
   }
 
@@ -268,9 +292,41 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
             ))}
           </div>
           <p className="text-xs text-secondary/70 text-center pt-2">
-            Fotoğrafın yalnızca işlem için kullanılır, sunucularımızda saklanmaz.
+            Yüklediğin fotoğraf saklanmaz. AI sonucu baskıya gönderebilmen için 90 gün hesabında tutulur, sonra silinir.
           </p>
         </div>
+
+        {/* Önceki sonuçlarım — yalnız baskıya gönderilir (indirme yok) */}
+        {results.length > 0 && (
+          <section className="flex flex-col gap-4" aria-labelledby="onceki-sonuclar">
+            <div className="flex items-baseline justify-between gap-3 flex-wrap">
+              <h2 id="onceki-sonuclar" className="font-serif text-xl text-text">Önceki sonuçların</h2>
+              <p className="text-xs text-secondary">Her sonuç 90 gün saklanır; istediğin zaman baskıya gönderebilirsin.</p>
+            </div>
+            {error && <p className="text-sm text-red-700">{error}</p>}
+            <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {results.map((r) => (
+                <li key={r.id} className="bg-white border border-border rounded-2xl overflow-hidden flex flex-col">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- imzalı R2 URL'i, optimize edilmez */}
+                  <img src={r.url} alt={`${tools?.find((t) => t.slug === r.tool)?.name ?? "AI"} sonucu`} loading="lazy"
+                    className="aspect-square w-full object-cover bg-bg" draggable={false} onContextMenu={(e) => e.preventDefault()} />
+                  <div className="p-3 flex flex-col gap-2">
+                    <p className="text-xs text-secondary truncate">
+                      {tools?.find((t) => t.slug === r.tool)?.name ?? r.tool} · {new Date(r.createdAt).toLocaleDateString("tr-TR")}
+                    </p>
+                    <button
+                      onClick={() => goToPrint(r.id)}
+                      disabled={busy}
+                      className="py-2 text-xs font-semibold rounded-full bg-primary hover:bg-primary-hover text-white transition-colors disabled:opacity-50"
+                    >
+                      Baskıya gönder
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
       </div>
     );
@@ -293,15 +349,8 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
         <BeforeAfterSlider before={beforeUrl} after={afterUrl} fit="contain" />
         {error && <p className="text-sm text-red-700 text-center">{error}</p>}
         <div className="flex flex-col sm:flex-row gap-3">
-          <a
-            href={afterUrl}
-            download="anibaski-studyo.png"
-            className="flex-1 py-3.5 text-center bg-white border border-border text-text font-semibold rounded-full hover:border-primary transition-colors"
-          >
-            İndir
-          </a>
           <button
-            onClick={goToPrint}
+            onClick={() => goToPrint()}
             disabled={busy}
             className="flex-1 py-3.5 bg-primary hover:bg-primary-hover text-white font-semibold rounded-full transition-colors disabled:opacity-50"
           >

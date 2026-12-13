@@ -34,57 +34,36 @@ async function downscaleForUpload(file: File, maxEdge = 2000): Promise<Blob> {
   }
 }
 
-/**
- * Fotoğrafı sunucuya gönderip 4x upscale sonucunu object URL olarak döndürür.
- * 401 → giriş gerekli, 429 → günlük kota doldu.
- */
-export async function upscaleViaServer(file: File): Promise<string> {
-  const fd = new FormData();
-  fd.append("file", await downscaleForUpload(file), "upload.jpg");
+export type StudioOutput = { url: string; jobId: string | null };
 
-  const res = await fetch("/api/ai/studio/upscale", { method: "POST", body: fd });
-
+async function postStudio(endpoint: string, fd: FormData): Promise<StudioOutput> {
+  const res = await fetch(endpoint, { method: "POST", body: fd });
   if (!res.ok) {
     if (res.status === 401) throw new UpscaleError("Giriş gerekli", 401);
-    if (res.status === 429) throw new UpscaleError("Kredin doldu", 429);
-    let msg = "İşlem başarısız";
+    let msg = res.status === 429 ? "Kredin kalmadı" : "İşlem başarısız";
     try {
       const d = await res.json();
       if (typeof d?.error === "string") msg = d.error;
     } catch {
       // gövde JSON değilse varsayılan mesaj
     }
-    throw new UpscaleError(msg);
+    throw new UpscaleError(msg, res.status === 429 ? 429 : undefined);
   }
-
   const blob = await res.blob();
-  return URL.createObjectURL(blob);
+  return { url: URL.createObjectURL(blob), jobId: res.headers.get("X-Studio-Job-Id") };
 }
 
-/**
- * Fotoğrafı seçilen efektle (slug) düzenler (Qwen-Image-Edit), sonucu object URL döndürür.
- * 401 → giriş gerekli, 429 → kredi doldu.
- */
-export async function editViaServer(file: File, slug: string): Promise<string> {
+/** Fotoğrafı 4x büyütür (AuraSR). 401 → giriş gerekli, 429 → kredi/günlük sınır. */
+export async function upscaleViaServer(file: File): Promise<StudioOutput> {
+  const fd = new FormData();
+  fd.append("file", await downscaleForUpload(file), "upload.jpg");
+  return postStudio("/api/ai/studio/upscale", fd);
+}
+
+/** Fotoğrafı seçilen efektle (slug) düzenler (Qwen-Image-Edit). */
+export async function editViaServer(file: File, slug: string): Promise<StudioOutput> {
   const fd = new FormData();
   fd.append("file", await downscaleForUpload(file), "upload.jpg");
   fd.append("slug", slug);
-
-  const res = await fetch("/api/ai/studio/edit", { method: "POST", body: fd });
-
-  if (!res.ok) {
-    if (res.status === 401) throw new UpscaleError("Giriş gerekli", 401);
-    if (res.status === 429) throw new UpscaleError("Kredin doldu", 429);
-    let msg = "İşlem başarısız";
-    try {
-      const d = await res.json();
-      if (typeof d?.error === "string") msg = d.error;
-    } catch {
-      // gövde JSON değilse varsayılan mesaj
-    }
-    throw new UpscaleError(msg);
-  }
-
-  const blob = await res.blob();
-  return URL.createObjectURL(blob);
+  return postStudio("/api/ai/studio/edit", fd);
 }

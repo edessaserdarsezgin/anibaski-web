@@ -5,6 +5,7 @@ import { callQwenEdit } from "@/lib/aiEdit";
 import { getStudioTool } from "@/lib/studioTools";
 import { checkAiAllowance, recordSuccess, recordError } from "@/lib/studioCredits";
 import { isRateLimited } from "@/lib/rateLimit";
+import { storeStudioResult } from "@/lib/studioResults";
 
 export const maxDuration = 60; // Qwen-Image-Edit üretimi; Vercel'de Pro gerekir
 
@@ -56,10 +57,11 @@ export async function POST(req: NextRequest) {
   // 5. Düzenle + kredi/job kaydı
   try {
     const out = await callQwenEdit(normalized, tool.lora, tool.prompt ?? "");
-    await recordSuccess(user.id, slug);
+    const resultPath = await storeStudioResult(user.id, out);
+    const jobId = await recordSuccess(user.id, slug, resultPath);
     return new NextResponse(new Uint8Array(out), {
       status: 200,
-      headers: { "Content-Type": "image/webp" },
+      headers: { "Content-Type": "image/webp", ...(resultPath && jobId ? { "X-Studio-Job-Id": jobId } : {}) },
     });
   } catch {
     await recordError(user.id, slug);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { deleteFromR2 } from "@/lib/r2";
+import { purgeExpiredStudioResults } from "@/lib/studioResults";
 
 const RETENTION_DAYS = 30;          // teslim + 30 gün → müşteri fotoğrafları silinir
 const BATCH = 100;                  // tek çalışmada en fazla N sipariş
@@ -19,6 +20,7 @@ type OrderRow = {
  * fotoğraflarını uploads bucket'tan siler, photosPurgedAt işaretler.
  * uploadedImages stabil path tutar; http/data ile başlayanlar (stüdyo çıktısı,
  * eski tam URL) uploads'ta olmadığı için atlanır.
+ * Ayrıca süresi dolan AI Stüdyo sonuçlarını siler (lib/studioResults).
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.INTERNAL_CRON_SECRET;
@@ -91,5 +93,12 @@ export async function GET(req: NextRequest) {
     purgedOrders++;
   }
 
-  return NextResponse.json({ ok: true, purgedOrders, deletedFiles });
+  let studioResults = 0;
+  try {
+    studioResults = await purgeExpiredStudioResults();
+  } catch (e) {
+    console.error("[photo-retention] stüdyo sonuç temizliği:", e);
+  }
+
+  return NextResponse.json({ ok: true, purgedOrders, deletedFiles, studioResults });
 }

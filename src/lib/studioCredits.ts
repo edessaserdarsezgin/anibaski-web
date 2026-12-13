@@ -4,6 +4,7 @@
 // Tüm DB erişimi createAdminClient ile.
 import { createAdminClient } from "@/lib/supabase/server";
 import { orderCreditsFor, type CreditTierRule } from "@/lib/creditTiers";
+import { studioResultExpiry } from "@/lib/studioResults";
 
 export type StudioSettings = {
   signupCredits: number;
@@ -160,11 +161,20 @@ async function spendCredits(userId: string, n: number): Promise<number> {
   return n - left;
 }
 
-/** Başarılı AI işlemi: 1 kredi düş + kaydet. */
-export async function recordSuccess(userId: string, tool: string): Promise<void> {
+/** Başarılı AI işlemi: 1 kredi düş + kaydet (sonuç anahtarı varsa saklama süresiyle). Job id döner. */
+export async function recordSuccess(userId: string, tool: string, resultPath: string | null = null): Promise<string | null> {
   await spendCredits(userId, 1);
   const db = createAdminClient();
-  await db.from("studio_jobs").insert({ userId, tool, status: "success" });
+  const { data } = await db
+    .from("studio_jobs")
+    .insert({
+      userId, tool, status: "success",
+      result_path: resultPath,
+      result_expires_at: resultPath ? studioResultExpiry() : null,
+    })
+    .select("id")
+    .single();
+  return data?.id ?? null;
 }
 
 /** Hatalı işlem — kredi harcanmaz, yalnız kayıt. */
