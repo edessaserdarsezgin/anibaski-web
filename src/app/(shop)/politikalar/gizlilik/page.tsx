@@ -57,7 +57,7 @@ export default async function GizlilikPage() {
       <h2>6. Saklama Süreleri</h2>
       <ul>
         <li>Sipariş ve fatura kayıtları: 10 yıl (Vergi Usul Kanunu)</li>
-        <li>Yüklenen fotoğraflar: Siparişin tesliminden 90 gün sonra silinir</li>
+        <li>Yüklenen fotoğraflar: Siparişin tesliminden 30 gün sonra silinir</li>
         <li>AI Stüdyo sonuçları: Oluşturulduktan 90 gün sonra silinir (stüdyoya yüklenen orijinal fotoğraf saklanmaz)</li>
         <li>Hesap bilgileri: Hesap silme talebine kadar</li>
         <li>Çerez verileri: Türlerine göre 30 gün ile 1 yıl arası</li>

@@ -1,6 +1,6 @@
 import { notifyStatusUpdate, notifyCancelApproved, notifyCancelRejected } from "@/lib/whatsapp/notify";
 import { deleteFromR2 } from "@/lib/r2";
-import { grantOrderCredits, revokeOrderCredits, creditBaseOf } from "@/lib/studioCredits";
+import { grantOrderCredits, revokeOrderCredits, refundOrderCredits, creditBaseOf } from "@/lib/studioCredits";
 import type { createAdminClient } from "@/lib/supabase/server";
 
 type AdminClient = { supabase: ReturnType<typeof createAdminClient> };
@@ -48,6 +48,10 @@ export async function updateOrderStatus(admin: AdminClient, id: string, status: 
       await grantOrderCredits(order.userId, creditBaseOf(order), id);
     } else if (status === "CANCELLED" && prevStatus !== "CANCELLED") {
       await revokeOrderCredits(id);
+      // Kredi baskı: kredi düşülmüşse (kapıda ödeme ya da ödenmiş kart) iade et
+      if (order.credits_used > 0 && (order.paymentMethod === "cod" || order.paymentStatus === "paid")) {
+        await refundOrderCredits(order.userId, id, order.credits_used);
+      }
     }
   } catch (e) {
     console.error("[order-status] kredi:", e);

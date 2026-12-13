@@ -144,7 +144,7 @@ export async function checkAiAllowance(userId: string): Promise<{ ok: true } | {
 }
 
 /** Bakiyeden `n` kredi düş — en yakın son kullanma tarihlisinden başlayarak. Düşülen miktarı döner. */
-async function spendCredits(userId: string, n: number): Promise<number> {
+export async function spendCredits(userId: string, n: number): Promise<number> {
   const db = createAdminClient();
   const { data: grants } = await db
     .from("studio_credit_grants")
@@ -204,6 +204,17 @@ export async function grantOrderCredits(userId: string, amount: number, orderId:
 export async function revokeOrderCredits(orderId: string): Promise<void> {
   const db = createAdminClient();
   await db.from("studio_credit_grants").update({ remaining: 0 }).eq("orderId", orderId).eq("source", "order");
+}
+
+/** Kredi baskılı sipariş iptal: harcanan krediyi iade et (sipariş başına bir kez, unique index). */
+export async function refundOrderCredits(userId: string, orderId: string, amount: number): Promise<void> {
+  if (amount <= 0) return;
+  const s = await getSettings();
+  const db = createAdminClient();
+  const { error } = await db.from("studio_credit_grants").insert({
+    userId, amount, remaining: amount, expiresAt: expiryFrom(s), source: "refund", orderId,
+  });
+  if (error && error.code !== UNIQUE_VIOLATION) throw error;
 }
 
 /** Siparişin kredi tabanı: kargo hariç, indirim sonrası. */

@@ -8,6 +8,8 @@ import { computeItemUnitPrice, type DiscountFields } from "@/lib/pricing";
 import { getActiveItemPromotions, getActiveCartAutoPromotions, validateCoupon, getDiscountStacking } from "@/lib/promotions";
 import { cartPromoAmount, isDateValid } from "@/lib/promotionsCalc";
 import { codAvailability } from "@/lib/cod";
+import { isCreditPrint, creditsNeededFor, creditPrintProblem } from "@/lib/creditPrint";
+import { getCreditStatus, spendCredits } from "@/lib/studioCredits";
 
 type IncomingItem = {
   productId: string;
@@ -61,8 +63,17 @@ export async function POST(req: NextRequest) {
   const computedItems: { productId: string; categoryId: string | null; productName?: string; variantSelections: Record<string, unknown>; quantity: number; unitPrice: number; uploadedImages: string[] }[] = [];
   for (const item of items) {
     const product = productMap.get(item.productId);
-    if (!product || product.isActive === false) {
+    const creditLine = isCreditPrint(item.productId);
+    // Kredi baskı ürünü vitrinde gizli (pasif) ama siparişte geçerli; fiyatı her zaman 0, adet 1 (fotoğraf başına 1 kredi)
+    if (!product || (product.isActive === false && !creditLine)) {
       return NextResponse.json({ error: "Sepette geçersiz veya pasif ürün var." }, { status: 400 });
+    }
+    if (creditLine) {
+      computedItems.push({
+        productId: item.productId, categoryId: null, productName: item.productName,
+        variantSelections: {}, quantity: 1, unitPrice: 0, uploadedImages: item.uploadedImages ?? [],
+      });
+      continue;
     }
     const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
 
@@ -88,6 +99,14 @@ export async function POST(req: NextRequest) {
       unitPrice,
       uploadedImages: item.uploadedImages ?? [],
     });
+  }
+
+  // Kredi baskı: ücretli ürün şart + bakiye yetmeli (kredi, kapıda ödemede şimdi, kartta ödeme onayında düşülür)
+  const creditsUsed = creditsNeededFor(computedItems);
+  if (creditsUsed > 0) {
+    const { balance } = await getCreditStatus(user.id);
+    const problem = creditPrintProblem(computedItems, balance);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   }
 
   const subtotal = Math.round(computedItems.reduce((s, it) => s + it.unitPrice * it.quantity, 0) * 100) / 100;
@@ -161,6 +180,7 @@ export async function POST(req: NextRequest) {
       discount_code: validatedCouponCode,
       discount_amount: discountAmount > 0 ? discountAmount : null,
       total,
+      credits_used: creditsUsed,
       status: "PENDING",
       source: source === "guided" ? "guided" : "direct",
     })
@@ -181,6 +201,10 @@ export async function POST(req: NextRequest) {
       uploadedImages: item.uploadedImages,
     }))
   );
+
+  if (creditsUsed > 0 && paymentMethod === "cod") {
+    await spendCredits(user.id, creditsUsed);
+  }
 
   // Kapıda ödemede bildirim hemen gönderilir (ödeme zaten kapıda)
   // Kredi kartında bildirimler PayTR callback'te gönderilir (ödeme onayı sonrası)

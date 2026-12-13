@@ -47,6 +47,7 @@ const CATEGORIES: { id: string; title: string; items: FaqItem[] }[] = [
       { q: "Kullanmak için üye olmam gerekir mi?", a: <>Evet; araçları kullanmak için giriş yapmanız gerekir. Galeriye herkes göz atabilir.</> },
       { q: "Ücretsiz mi?", a: <>Üye olduğunuzda 1 kredi hediye edilir. Her AI işlemi 1 kredi kullanır; günde en fazla 5 işlem yapılabilir.</> },
       { q: "Kredileri nasıl kazanırım?", a: <>750 ₺ ve üzeri baskı siparişinde 1 kredi, sonraki her 250 ₺ için 1 kredi daha kazanırsınız (1000 ₺ → 2, 1250 ₺ → 3 …, sipariş başına en fazla 10). Tutar kargo hariç, indirim sonrası hesaplanır. Krediler 1 yıl geçerlidir.</> },
+      { q: "Kredimi baskıda kullanabilir miyim?", a: <>Evet. Her kredi bir 10x15 fotoğraf baskısıdır. Sepetinde kredin görünür, fotoğraflarını seçip ekleyebilirsin; AI Stüdyo sonuçlarını da &quot;1 krediyle 10x15 bas&quot; ile ekleyebilirsin. Kredi baskıları ücretli bir siparişle birlikte gönderilir ve ücretsiz kargo tutarına sayılmaz. Sipariş iptal edilirse kullanılan kredi iade edilir.</> },
       { q: "Kredilerim dolunca ne olur?", a: <>Yeni bir baskı siparişiyle kredi kazanırsınız; ileride ücretli kredi paketi seçeneği de eklenecek.</> },
     ],
   },

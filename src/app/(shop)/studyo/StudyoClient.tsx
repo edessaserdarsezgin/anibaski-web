@@ -6,6 +6,7 @@ import Link from "next/link";
 import { type StudioTool } from "@/lib/studio";
 import { upscaleViaServer, editViaServer, UpscaleError } from "@/lib/upscaleClient";
 import type { StudioResult } from "@/lib/studioResults";
+import { creditPrintPendingItem } from "@/lib/creditPrint";
 import BeforeAfterSlider from "@/components/studio/BeforeAfterSlider";
 
 const EXAMPLES = [
@@ -132,7 +133,8 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
   }
 
   // Sonucu baskıya aktar: kayıtlı sonuç sunucuda kopyalanır; kayıt yoksa (R2 hatası) eldeki görsel yüklenir.
-  async function goToPrint(id: string | null = jobId) {
+  // asCredit: sonucu 1 krediyle 10x15 bastır (fotoğraf yükleme sayfasına hazır gelir, sepete 0 ₺ eklenir)
+  async function goToPrint(id: string | null = jobId, asCredit = false) {
     if (!id && !afterUrl) return;
     setBusy(true);
     setError(null);
@@ -142,8 +144,13 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
         if (res.status === 401) { router.push("/giris?redirect=/studyo"); return; }
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error((d as { error?: string }).error ?? "Baskıya aktarılamadı");
-        sessionStorage.setItem("studioEnhancedImage", (d as { url: string }).url);
-        router.push("/urunler");
+        sessionStorage.setItem("studioEnhancedImage", JSON.stringify(d));
+        if (asCredit) {
+          sessionStorage.setItem("pendingPhotoUpload", JSON.stringify(creditPrintPendingItem(1)));
+          router.push("/fotograf-yukle");
+        } else {
+          router.push("/urunler");
+        }
         return;
       }
       const blob = await (await fetch(afterUrl!)).blob();
@@ -156,8 +163,8 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
         const d = await res.json().catch(() => ({}));
         throw new Error((d as { error?: string }).error ?? "Yükleme başarısız");
       }
-      const { url } = await res.json();
-      sessionStorage.setItem("studioEnhancedImage", url);
+      const { url, path } = await res.json();
+      sessionStorage.setItem("studioEnhancedImage", JSON.stringify({ url, path }));
       router.push("/urunler");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Baskıya aktarılamadı");
@@ -321,6 +328,15 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
                     >
                       Baskıya gönder
                     </button>
+                    {credits && credits.balance > 0 && (
+                      <button
+                        onClick={() => goToPrint(r.id, true)}
+                        disabled={busy}
+                        className="py-2 text-xs font-semibold rounded-full border border-primary text-primary hover:bg-primary/5 transition-colors disabled:opacity-50"
+                      >
+                        1 krediyle 10x15 bas
+                      </button>
+                    )}
                   </div>
                 </li>
               ))}
@@ -356,6 +372,15 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
           >
             {busy ? "Aktarılıyor..." : "Baskıya Geç →"}
           </button>
+          {jobId && credits && credits.balance > 0 && (
+            <button
+              onClick={() => goToPrint(jobId, true)}
+              disabled={busy}
+              className="flex-1 py-3.5 bg-white border border-primary text-primary font-semibold rounded-full hover:bg-primary/5 transition-colors disabled:opacity-50"
+            >
+              1 krediyle 10x15 bas
+            </button>
+          )}
         </div>
 
         {/* Baskı seçenekleri */}

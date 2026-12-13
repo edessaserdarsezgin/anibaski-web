@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { sendOrderNotification } from "@/lib/email/orderNotification";
 import { notifyOrderCreated } from "@/lib/whatsapp/notify";
 import { collectOrderNotes } from "@/lib/orderNote";
-import { grantOrderCredits, creditBaseOf } from "@/lib/studioCredits";
+import { grantOrderCredits, creditBaseOf, spendCredits } from "@/lib/studioCredits";
 import crypto from "crypto";
 
 // PayTR callback URL'si — session/auth koruması olmadan erişilebilir olmalı
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     // Ödeme onaylandı → bildirim gönder
     const { data: order } = await adminClient
       .from("orders")
-      .select(`id, total, subtotal, "shippingFee", discount_code, discount_amount, "userId", "addressId"`)
+      .select(`id, total, subtotal, "shippingFee", discount_code, discount_amount, "userId", "addressId", credits_used`)
       .eq("id", orderId)
       .single();
 
@@ -68,6 +68,8 @@ export async function POST(req: NextRequest) {
       // Sipariş kredisi: kademeli, kargo hariç indirim sonrası tutara göre (callback'i bozmasın diye try/catch)
       try {
         await grantOrderCredits(order.userId, creditBaseOf(order), orderId);
+        // Kredi baskı: harcanan kredi ödeme onayında düşülür (callback idempotent → bir kez)
+        if (order.credits_used > 0) await spendCredits(order.userId, order.credits_used);
       } catch (err) {
         console.error("[PayTR callback] grantOrderCredits:", err);
       }

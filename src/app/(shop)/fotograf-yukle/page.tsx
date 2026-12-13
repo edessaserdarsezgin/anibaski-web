@@ -155,15 +155,21 @@ export default function FotografYuklePage() {
     try { setItem(JSON.parse(raw)); } catch { router.replace("/urunler"); }
 
     // AI Stüdyo'dan "Baskıya Geç" ile gelen gelişmiş görseli ön-yükle
-    const studioImg = sessionStorage.getItem("studioEnhancedImage");
+    // Değer {url, path} JSON'u: path kalıcı R2 anahtarı (sepete bu girer), url önizleme için imzalı adres.
+    const studioRaw = sessionStorage.getItem("studioEnhancedImage");
+    let studioImg: string | null = null;
+    let studioPath = "";
+    if (studioRaw) {
+      try { const d = JSON.parse(studioRaw); studioImg = d.url; studioPath = d.path ?? ""; } catch { studioImg = studioRaw; }
+    }
     if (studioImg) {
       sessionStorage.removeItem("studioEnhancedImage");
       const sImg = new window.Image();
       sImg.onload = () => {
         setPhotos([{
-          url: studioImg,
-          path: "",
-          preview: studioImg,
+          url: studioImg!,
+          path: studioPath,
+          preview: studioImg!,
           name: "stüdyo-fotoğrafı",
           width: sImg.naturalWidth,
           height: sImg.naturalHeight,

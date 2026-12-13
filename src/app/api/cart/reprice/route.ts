@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { computeItemUnitPrice, type DiscountFields } from "@/lib/pricing";
 import { getActiveItemPromotions } from "@/lib/promotions";
+import { isCreditPrint } from "@/lib/creditPrint";
 
 // Sepetteki kalemlerin GÜNCEL birim fiyatını döndürür (Katman A: ürün indirimi + kategori/tüm item promotion).
 // orders/route.ts ile birebir aynı mantık — sepet eski fiyatı göstermesin diye. Fiyatlar public, auth gerekmez.
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
 
   // Her kalem için güncel birim fiyat; ürün silinmiş/pasifse null (sepetten düşürülecek)
   const prices = list.map((item) => {
+    if (isCreditPrint(item.productId)) return 0; // kredi baskı: her zaman 0 ₺
     const product = productMap.get(item.productId);
     if (!product || product.isActive === false) return null;
 

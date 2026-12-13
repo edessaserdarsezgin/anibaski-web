@@ -38,7 +38,7 @@ export default async function KullanimKosullariPage() {
         <li>Üçüncü kişilerin fotoğraflarını izinsiz kullanamazsınız.</li>
         <li>Müstehcen, nefret içerikli, tehdit edici veya yasadışı görseller kesinlikle yasaktır.</li>
         <li>Yüklenen fotoğraflar yalnızca sipariş üretimi ve müşteri desteği amacıyla kullanılır.</li>
-        <li>Fotoğraflarınız siparişin tesliminden 90 gün sonra sistemden silinir.</li>
+        <li>Fotoğraflarınız siparişin tesliminden 30 gün sonra sistemden silinir.</li>
       </ul>
 
       <h2>5. Fikri Mülkiyet</h2>

@@ -1,6 +1,8 @@
 "use client";
 
 import { orderCreditsFor, nextCreditTier, type CreditTierRule } from "@/lib/creditTiers";
+import { isCreditPrint, creditsNeededFor, creditPrintProblem, creditPrintPendingItem } from "@/lib/creditPrint";
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -23,6 +25,17 @@ type SuggestionProduct = {
 export default function SepetPage() {
   const { items, total, updateQuantity, removeItem, repriceCart } = useCart();
   const { toast } = useToast();
+  const router = useRouter();
+
+  // Kredi bakiyesi (giriş yoksa null) — kredi baskı ekleme + sepet kuralı için
+  const [creditBalance, setCreditBalance] = useState<number | null>(null);
+  const [creditPrintCount, setCreditPrintCount] = useState(1);
+  useEffect(() => {
+    fetch("/api/ai/studio/credits")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setCreditBalance(d && typeof d.balance === "number" ? d.balance : null))
+      .catch(() => {});
+  }, []);
 
   const [photoUrls, setPhotoUrls] = useState<Record<number, string[]>>({});
 
@@ -122,6 +135,17 @@ export default function SepetPage() {
   // Kredi: kademeli — bir sonraki kademe gösterilir (750 → 1, +250 → +1 …); son kademede eşik = ilk kademe (tamam).
   const earnedCredits = creditRule ? orderCreditsFor(discountedTotal, creditRule) : 0;
   const creditNext = creditRule ? nextCreditTier(discountedTotal, creditRule) : null;
+  const creditsInCart = creditsNeededFor(items);
+  const creditsFree = creditBalance === null ? 0 : Math.max(0, creditBalance - creditsInCart);
+  const creditProblem = creditBalance === null ? null : creditPrintProblem(items, creditBalance);
+
+  function addCreditPrints() {
+    const n = Math.min(Math.max(1, creditPrintCount), creditsFree);
+    if (n <= 0) return;
+    sessionStorage.setItem("pendingPhotoUpload", JSON.stringify(creditPrintPendingItem(n)));
+    router.push("/fotograf-yukle");
+  }
+
   const rewardMilestones: Milestone[] = [
     ...(creditRule && creditRule.start > 0
       ? [{
@@ -266,6 +290,29 @@ export default function SepetPage() {
       {/* Ödül ilerleme çubuğu: AI kredi + ücretsiz kargo */}
       <RewardProgress current={discountedTotal} milestones={rewardMilestones} />
 
+      {/* Kredinle 10x15 baskı ekle — 1 kredi = 1 baskı, ücretli siparişle birlikte gönderilir */}
+      {creditsFree > 0 && (
+        <div className="mb-6 bg-white border border-border rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <p className="flex-1 text-sm text-text">
+            <b className="text-primary">{creditsFree} kredin</b> var: her kredi bir 10x15 baskı. Bu siparişle birlikte ücretsiz gönderelim.
+          </p>
+          <div className="flex items-center gap-2">
+            <label htmlFor="kredi-adet" className="sr-only">Kaç baskı</label>
+            <input
+              id="kredi-adet" type="number" min={1} max={creditsFree} value={creditPrintCount}
+              onChange={(e) => setCreditPrintCount(Math.min(creditsFree, Math.max(1, Number(e.target.value) || 1)))}
+              className="w-16 border border-border rounded-lg px-2 py-1.5 text-sm text-center"
+            />
+            <button
+              onClick={addCreditPrints}
+              className="px-4 py-2 text-sm font-semibold rounded-full bg-primary hover:bg-primary-hover text-white transition-colors"
+            >
+              Fotoğraf seç
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Ürünler */}
         <div className="lg:col-span-2 flex flex-col gap-4">
@@ -293,6 +340,9 @@ export default function SepetPage() {
                     )}
                   </div>
                   <div className="text-right shrink-0">
+                    {isCreditPrint(item.productId) ? (
+                      <p className="font-semibold text-primary whitespace-nowrap">{item.uploadedImages?.length ?? 0} kredi</p>
+                    ) : (<>
                     {(() => {
                       const addons = Object.values(item.variantSelections).reduce((s, v) => s + v.priceAddon, 0);
                       const originalUnit = item.basePrice + addons;
@@ -309,6 +359,7 @@ export default function SepetPage() {
                     <p className="font-semibold text-primary whitespace-nowrap">
                       {(item.unitPrice * item.quantity).toLocaleString("tr-TR")} ₺
                     </p>
+                    </>)}
                   </div>
                 </div>
 
@@ -333,6 +384,9 @@ export default function SepetPage() {
                 )}
 
                 <div className="flex items-center justify-between mt-3">
+                  {isCreditPrint(item.productId) ? (
+                    <span className="text-xs text-text-light">Ücretli siparişinle birlikte gönderilir</span>
+                  ) : (
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => updateQuantity(index, Math.max(1, item.quantity - 1))}
@@ -348,6 +402,7 @@ export default function SepetPage() {
                       +
                     </button>
                   </div>
+                  )}
 
                   <button
                     onClick={() => removeItem(index)}
@@ -482,7 +537,10 @@ export default function SepetPage() {
                 lütfen sayfayı yenileyin.
               </p>
             )}
-            {shipping ? (
+            {creditProblem && (
+              <p className="mt-5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{creditProblem}</p>
+            )}
+            {shipping && !creditProblem ? (
               <Link
                 href="/odeme"
                 className="mt-5 block text-center py-3.5 bg-primary hover:bg-primary-hover text-white font-semibold rounded-full transition-colors"
@@ -494,7 +552,7 @@ export default function SepetPage() {
                 disabled
                 className="mt-5 block w-full text-center py-3.5 bg-primary/40 text-white font-semibold rounded-full cursor-not-allowed"
               >
-                {shippingFailed ? "Ödemeye Geç" : "Yükleniyor…"}
+                {shippingFailed || creditProblem ? "Ödemeye Geç" : "Yükleniyor…"}
               </button>
             )}
 

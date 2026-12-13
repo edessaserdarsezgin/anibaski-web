@@ -49,7 +49,8 @@ export async function POST(req: NextRequest) {
 
   const userBasket = Buffer.from(
     JSON.stringify(
-      (orderItems ?? []).map((item) => {
+      // 0 ₺ kalemler (kredi baskı) sepet bilgisine girmez — ödenen tutarla ilgisi yok
+      (orderItems ?? []).filter((item) => Number(item.unitPrice) > 0).map((item) => {
         const product = item.product as unknown as { name: string } | { name: string }[] | null;
         const productName = Array.isArray(product) ? product[0]?.name : product?.name;
         return [
