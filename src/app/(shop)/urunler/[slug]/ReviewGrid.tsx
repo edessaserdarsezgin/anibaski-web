@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { abbreviateName } from "@/lib/displayName";
 
 export type ReviewItem = {
   id: string;
@@ -11,12 +12,6 @@ export type ReviewItem = {
   createdAt: string;
   profile: { fullName: string | null } | null;
 };
-
-function abbreviateName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0];
-  return parts[0] + " " + parts[parts.length - 1][0].toUpperCase() + ".";
-}
 
 function Stars({ rating, size = "sm" }: { rating: number; size?: "sm" | "lg" }) {
   return (

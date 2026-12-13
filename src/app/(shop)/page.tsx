@@ -245,7 +245,9 @@ export default async function HomePage() {
               geçirin
             </h2>
             <p className="text-white/55 text-lg max-w-sm leading-relaxed">
-              İlk siparişinizde ücretsiz kargo. Hesap oluşturmak 30 saniye sürer.
+              {shippingSettings
+                ? `${shippingSettings.freeShippingThreshold.toLocaleString("tr-TR")} ₺ ve üzeri siparişlerde kargo ücretsiz. Hesap oluşturmak 30 saniye sürer.`
+                : "Hesap oluşturmak 30 saniye sürer."}
             </p>
             <Link
               href="/urunler"

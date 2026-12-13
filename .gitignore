@@ -90,3 +90,6 @@ rclone.conf
 
 # Vim undo dosyaları
 *.un~
+
+# impeccable tasarım skill çıktıları (yerel)
+.impeccable/

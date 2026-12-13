@@ -52,14 +52,6 @@ export default function HeroBanner({ banners }: { banners: Banner[] }) {
               Baskıya Başla <span aria-hidden>→</span>
             </Link>
           </div>
-          <div className="absolute bottom-4 right-6 flex gap-4 text-white/50 text-xs">
-            {[["50.000+","Mutlu Müşteri"],["2–5 gün","Teslimat"],["4.9 ★","Puan"]].map(([n,l]) => (
-              <div key={l} className="text-center">
-                <p className="font-semibold text-white text-sm">{n}</p>
-                <p>{l}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </section>
