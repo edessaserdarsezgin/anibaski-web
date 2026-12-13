@@ -47,7 +47,6 @@ export default async function IletisimPage() {
   return (
     <div className="max-w-4xl mx-auto px-8 py-12">
       <div className="mb-10">
-        <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-2">Bize Ulaşın</p>
         <h1 className="font-serif text-4xl md:text-5xl text-text mb-3">İletişim</h1>
         <p className="text-text-light max-w-xl">
           Sorularınız, görüşleriniz ve destek talepleriniz için aşağıdaki kanallardan bize ulaşabilirsiniz. Size en

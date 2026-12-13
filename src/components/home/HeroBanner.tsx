@@ -31,6 +31,8 @@ export default function HeroBanner({ banners }: { banners: Banner[] }) {
   // Otomatik geçiş — hover/dokunuşta durur, tek banner'da kapalı
   useEffect(() => {
     if (single || paused) return;
+    // Hareketi azalt tercihinde banner kendiliğinden kaymaz (oklar/noktalar çalışır).
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => scrollToIndex(active + 1), 6000);
     return () => clearInterval(id);
   }, [single, paused, active, scrollToIndex]);

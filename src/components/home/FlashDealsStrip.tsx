@@ -15,7 +15,6 @@ export default function FlashDealsStrip({ products, endsAt }: { products: FlashP
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div>
-            <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-2">Kaçırmayın</p>
             <h2 className="font-serif text-3xl md:text-4xl text-text">Süreli Fırsatlar</h2>
           </div>
           {endsAt && <CountdownTimer endsAt={endsAt} />}

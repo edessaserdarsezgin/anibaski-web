@@ -8,7 +8,6 @@ export default function CampaignTiles({ cards }: { cards: CampaignCard[] }) {
     <section className="py-16 px-4 sm:px-8 bg-white border-y border-border">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-2">Fırsatlar</p>
           <h2 className="font-serif text-3xl md:text-4xl text-text">Kampanyalar</h2>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

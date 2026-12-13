@@ -12,7 +12,6 @@ export default async function KoleksiyonlarPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12">
       <header className="mb-10">
-        <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-2">Seçkiler</p>
         <h1 className="font-serif text-4xl md:text-5xl text-text">Koleksiyonlar</h1>
         <p className="mt-3 text-text-light max-w-xl">Temalara göre özenle derlediğimiz ürün seçkileri.</p>
       </header>

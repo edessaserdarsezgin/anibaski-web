@@ -297,26 +297,19 @@ export default async function UrunDetayPage({ params }: Props) {
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5 text-primary">
                       <path strokeLinecap="round" strokeLinejoin="round" d={icon} />
                     </svg>
-                    <p className="text-[10px] text-text-light leading-none">{label}</p>
+                    <p className="text-xs text-text-light leading-none">{label}</p>
                     <p className="text-xs font-semibold text-text leading-tight">{value}</p>
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-text-light border-t border-border pt-2.5">
+              <p className="text-xs text-text-light border-t border-border pt-2.5">
                 {shippingInfo.orderCutoffNote}
               </p>
             </div>
 
             {/* Güven rozeti */}
-            <div className="grid grid-cols-3 gap-2 pt-4 border-t border-border">
+            <div className="grid grid-cols-2 gap-2 pt-4 border-t border-border">
               {[
-                {
-                  label: "Ücretsiz Kargo",
-                  sub: shippingPrices ? `${shippingPrices.freeShippingThreshold.toLocaleString("tr-TR")}₺ üzeri` : "Belirli tutar üzeri",
-                  icon: (
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H3m16.5 0h-.75m-7.5 0h6m-6 0V5.625A2.625 2.625 0 0112.375 3h3.75A2.625 2.625 0 0118.75 5.625V18.75m-10.5 0V9.375A2.625 2.625 0 0110.875 6.75h3.75" />
-                  ),
-                },
                 {
                   label: "Güvenli Ödeme",
                   sub: "SSL korumalı",
@@ -338,7 +331,7 @@ export default async function UrunDetayPage({ params }: Props) {
                     {item.icon}
                   </svg>
                   <p className="text-xs font-semibold text-text leading-tight">{item.label}</p>
-                  <p className="text-[10px] text-text-light">{item.sub}</p>
+                  <p className="text-xs text-text-light">{item.sub}</p>
                 </div>
               ))}
             </div>

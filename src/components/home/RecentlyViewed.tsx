@@ -18,7 +18,6 @@ export default function RecentlyViewed() {
     <section className="py-20 px-4 sm:px-8 bg-white border-y border-border">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-2">Kaldığın yerden</p>
           <h2 className="font-serif text-3xl md:text-4xl text-text">Son Baktıkların</h2>
         </div>
         <CardScroller>

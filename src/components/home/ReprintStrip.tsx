@@ -13,7 +13,6 @@ export default function ReprintStrip({ products }: { products: RP[] }) {
     <section className="py-20 px-4 sm:px-8 bg-bg">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-2">Sana özel</p>
           <h2 className="font-serif text-3xl md:text-4xl text-text">Tekrar Bas</h2>
         </div>
         <CardScroller>

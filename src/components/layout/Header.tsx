@@ -38,8 +38,8 @@ export default async function Header() {
   return (
     <>
     <header id="site-header" className="sticky top-0 z-50 bg-bg border-b border-border">
-      <div className="w-full px-8 h-[72px] flex items-center">
-        <Link href="/" className="font-serif text-3xl text-text shrink-0">
+      <div className="w-full px-4 md:px-8 h-14 md:h-[72px] flex items-center">
+        <Link href="/" className="font-serif text-2xl md:text-3xl text-text shrink-0">
           Anı<span className="text-primary">Baskı</span>
         </Link>
 
@@ -108,7 +108,7 @@ export default async function Header() {
       <HeaderCategoryBar categories={menuTree} showReadyMade={showReadyMade} />
 
       {/* Arama — md/mobilde alt satırda (lg'de üst satıra taşınır) */}
-      <div className="lg:hidden border-t border-border px-4 py-2.5">
+      <div className="lg:hidden border-t border-border px-4 py-2">
         <SearchBar />
       </div>
     </header>

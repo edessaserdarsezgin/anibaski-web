@@ -13,7 +13,6 @@ export default function LabStory() {
     <section className="py-24 px-6 sm:px-8 bg-bg">
       <div className="max-w-5xl mx-auto grid md:grid-cols-[1fr_1.3fr] gap-10 md:gap-16 items-start">
         <div>
-          <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-4">Laboratuvarımız</p>
           <h2 className="font-serif text-3xl md:text-4xl text-text mb-4 text-balance">Fotoğrafçıların elinden çıkar</h2>
           <p className="text-text-light leading-relaxed mb-6">
             Baskılarınızı bir matbaa değil, fotoğraf stüdyosu hazırlar. Gerçek fotoğraf kağıdı, gerçek laboratuvar.

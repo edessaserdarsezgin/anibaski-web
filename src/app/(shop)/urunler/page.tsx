@@ -53,7 +53,6 @@ export default async function UrunlerPage({ searchParams }: Props) {
         </div>
         <div className="relative max-w-7xl mx-auto px-8 py-16 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-3">Koleksiyonlar</p>
             <h1 className="font-serif text-5xl md:text-6xl text-text leading-tight">
               Tüm Ürünler
             </h1>

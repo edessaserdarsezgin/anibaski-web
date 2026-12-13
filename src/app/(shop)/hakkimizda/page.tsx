@@ -43,7 +43,6 @@ export default async function HakkimizdaPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <header className="mb-12">
-        <p className="text-primary text-xs font-semibold tracking-[0.25em] uppercase mb-2">Hakkımızda</p>
         <h1 className="font-serif text-4xl md:text-5xl text-text mb-5 text-balance">Fotoğrafı bilen ellerde basılır</h1>
         <p className="text-lg text-text leading-relaxed">
           AnıBaskı, 1998&apos;den beri fotoğrafçılık yapan bir stüdyonun internet üzerinden fotoğraf baskı mağazası.
