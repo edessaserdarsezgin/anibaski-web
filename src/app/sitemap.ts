@@ -4,6 +4,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
+// Derlemede bir kez üretilip donmasın: yeni ürün/kategori ve AI aç/kapa 10 dk içinde yansısın (CACHE_TTL.content).
+export const revalidate = 600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const db = createAdminClient();
 
