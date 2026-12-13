@@ -1,10 +1,13 @@
 import { pageMetadata } from "@/lib/seo";
+import { getCompanyInfo, sellerForContracts } from "@/lib/company";
 
 export function generateMetadata() {
   return pageMetadata("/politikalar/mesafeli-satis-sozlesmesi");
 }
 
-export default function MesafeliSatisSozlesmesiPage() {
+export default async function MesafeliSatisSozlesmesiPage() {
+  // Satıcı bilgisi admin "Firma Bilgileri"nden — ödeme sayfasındaki sözleşmeyle aynı kaynak.
+  const seller = sellerForContracts(await getCompanyInfo());
   return (
     <article>
       <h1>Mesafeli Satış Sözleşmesi</h1>
@@ -12,10 +15,11 @@ export default function MesafeliSatisSozlesmesiPage() {
 
       <h2>MADDE 1 — TARAFLAR</h2>
       <p>
-        <strong>Satıcı:</strong> AnıBaskı<br />
-        <strong>Adres:</strong> [ŞİRKET ADRESİ]<br />
-        <strong>E-posta:</strong> destek@anibaski.com<br />
-        <strong>Vergi No:</strong> [VERGİ NO]
+        <strong>Satıcı:</strong> {seller.name}<br />
+        <strong>Adres:</strong> {seller.address}<br />
+        <strong>E-posta:</strong> {seller.email}<br />
+        {seller.phone && <><strong>Telefon:</strong> {seller.phone}<br /></>}
+        <strong>Vergi Dairesi / No:</strong> {seller.taxOffice} / {seller.taxNo}
       </p>
       <p>
         <strong>Alıcı:</strong> Sipariş sırasında sisteme kayıtlı ad/soyad ve adres bilgilerini kullanan müşteri.

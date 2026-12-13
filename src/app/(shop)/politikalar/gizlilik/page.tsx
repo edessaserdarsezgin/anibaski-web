@@ -1,10 +1,12 @@
 import { pageMetadata } from "@/lib/seo";
+import { getCompanyInfo } from "@/lib/company";
 
 export function generateMetadata() {
   return pageMetadata("/politikalar/gizlilik");
 }
 
-export default function GizlilikPage() {
+export default async function GizlilikPage() {
+  const c = await getCompanyInfo();
   return (
     <article>
       <h1>Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
@@ -13,7 +15,7 @@ export default function GizlilikPage() {
       <h2>1. Veri Sorumlusu</h2>
       <p>
         Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu (&quot;KVKK&quot;) kapsamında
-        <strong> AnıBaskı</strong> (&quot;Şirket&quot;) tarafından hazırlanmıştır.
+        <strong> {c.name}</strong>{c.address ? ` (${c.address})` : ""} (&quot;Şirket&quot;) tarafından hazırlanmıştır.
         Şirketimiz, kişisel verilerinizin işlenmesi konusunda veri sorumlusu sıfatını taşımaktadır.
       </p>
 
