@@ -1,7 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/server";
 
-// Pasif ürün/kategori adresine gelenleri 404 yerine en yakın AKTİF sayfaya gönderir:
-// ürün → kategorisi → üst kategorisi → /urunler; kategori → üst kategorisi → /urunler.
+// Pasif ürün/kategori/koleksiyon adresine gelenleri 404 yerine en yakın AKTİF sayfaya gönderir:
+// ürün → kategorisi → üst kategorisi → /urunler; kategori → üst kategorisi → /urunler;
+// koleksiyon → /koleksiyonlar.
 // Kayıt hiç yoksa null döner (çağıran 404 verir). Yönlendirme geçicidir (307):
 // kayıt yeniden açılınca adres eskisi gibi çalışır.
 
@@ -33,4 +34,12 @@ export async function inactiveCategoryRedirect(slug: string): Promise<string | n
   const { data } = await db.from("categories").select('is_active, "parentId"').eq("slug", slug).maybeSingle();
   if (!data || data.is_active) return null;
   return nearestActiveCategory(db, data.parentId as string | null);
+}
+
+// Pasif koleksiyon → koleksiyonlar dizini (koleksiyonların üst seviyesi yok).
+export async function inactiveCollectionRedirect(slug: string): Promise<string | null> {
+  const db = createAdminClient();
+  const { data } = await db.from("collections").select("is_active").eq("slug", slug).maybeSingle();
+  if (!data || data.is_active) return null;
+  return "/koleksiyonlar";
 }

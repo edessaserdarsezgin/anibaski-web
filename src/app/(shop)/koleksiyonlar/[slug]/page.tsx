@@ -1,5 +1,6 @@
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { resolveSlugRedirect } from "@/lib/slugHistory";
+import { inactiveCollectionRedirect } from "@/lib/inactiveRedirect";
 import ProductCard from "@/components/product/ProductCard";
 import CategoryHero from "@/components/category/CategoryHero";
 import { getCollectionBySlug, getCollectionProducts } from "@/lib/collections";
@@ -33,6 +34,8 @@ export default async function KoleksiyonPage({ params }: Props) {
   if (!collection) {
     const dest = await resolveSlugRedirect("collection", slug);
     if (dest) permanentRedirect(`/koleksiyonlar/${dest}`);
+    const fallback = await inactiveCollectionRedirect(slug);
+    if (fallback) redirect(fallback);
     notFound();
   }
 
