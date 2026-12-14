@@ -184,7 +184,7 @@ export default function AdminEtiketlerPage() {
                         <span className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: tag.color }} />
                         <span className="text-sm font-semibold text-text">{tag.name}</span>
                         <span
-                          className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold"
+                          className="px-2.5 py-0.5 rounded-full text-xs font-semibold"
                           style={{ backgroundColor: tag.color, color: tag.text_color ?? "#ffffff" }}
                         >
                           {tag.name}

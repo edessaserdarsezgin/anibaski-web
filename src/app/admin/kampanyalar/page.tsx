@@ -60,7 +60,7 @@ export default async function AdminKampanyalarPage() {
                 <p className="font-semibold text-text truncate">{c.title}</p>
                 <p className="text-xs text-text-light font-mono truncate">{c.slug}</p>
               </div>
-              <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${c.placement === "card" ? "bg-accent/25 text-text" : "bg-primary/10 text-primary"}`}>
+              <span className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold ${c.placement === "card" ? "bg-accent/25 text-text" : "bg-primary/10 text-primary"}`}>
                 {c.placement === "card" ? "Kart" : "Hero"}
               </span>
             </div>
@@ -126,7 +126,7 @@ export default async function AdminKampanyalarPage() {
                   </td>
                   <td className="px-4 py-4 text-xs font-mono text-primary">{c.coupon_code ?? "—"}</td>
                   <td className="px-4 py-4">
-                    <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${c.placement === "card" ? "bg-accent/25 text-text" : "bg-primary/10 text-primary"}`}>
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${c.placement === "card" ? "bg-accent/25 text-text" : "bg-primary/10 text-primary"}`}>
                       {c.placement === "card" ? "Kart" : "Hero"}
                     </span>
                   </td>

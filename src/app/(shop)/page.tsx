@@ -96,10 +96,6 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
-      <style>{`
-        .cat-large:hover .cat-icon { transform: scale(1.15); opacity: 0.5; }
-        .cat-large .cat-icon { transition: transform 0.5s ease, opacity 0.5s ease; }
-      `}</style>
 
       <h1 className="sr-only">AnıBaskı — Fotoğraf Baskısı, Fotokitap, Tablo ve Polaroid</h1>
 
@@ -111,52 +107,20 @@ export default async function HomePage() {
         {/* 2. Kampanya kartları */}
         <CampaignTiles cards={campaignCards} />
 
-        {/* 3. Kategoriler */}
-        <section className="py-24 px-4 sm:px-8 bg-bg">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex items-end justify-between mb-12">
-              <div>
+        {/* 3. Kategoriler — admin'de ana sayfaya seçilen kategoriler; seçilmemişse bölüm yok */}
+        {catRows.length > 0 && (
+          <section className="py-24 px-4 sm:px-8 bg-bg">
+            <div className="max-w-7xl mx-auto">
+              <div className="flex items-end justify-between mb-12">
                 <h2 className="font-serif text-3xl md:text-5xl text-text">Ne yapmak istersiniz?</h2>
-              </div>
-              <Link href="/urunler" className="hidden md:block text-sm font-semibold text-text-light hover:text-primary transition-colors">
-                Tümünü gör →
-              </Link>
-            </div>
-
-            {catRows.length > 0 ? (
-              <HomeCategoryRows rows={catRows} />
-            ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-4 lg:grid-rows-2 gap-4 lg:h-[480px]">
-                <Link href="/kategoriler/fotograf-baskilari"
-                  className="cat-large group col-span-2 lg:row-span-2 relative overflow-hidden rounded-3xl bg-primary flex flex-col justify-end p-8 min-h-[280px] hover:shadow-hover transition-all duration-500">
-                  <div className="absolute inset-0 bg-gradient-to-t from-text/50 via-text/10 to-transparent" />
-                  <span className="cat-icon absolute top-6 right-6 text-[5rem] opacity-30">🖼️</span>
-                  <div className="relative">
-                    <h3 className="font-serif text-3xl text-white mb-2">Fotoğraf Baskıları</h3>
-                    <p className="text-white/75 text-sm mb-5 max-w-xs">Anılarınızı en net ve canlı haliyle kağıda dökün. Fujifilm kalitesi.</p>
-                    <span className="inline-flex items-center gap-2 text-white text-sm font-semibold group-hover:gap-3 transition-all">
-                      Keşfet <span aria-hidden>→</span>
-                    </span>
-                  </div>
+                <Link href="/urunler" className="hidden md:block text-sm font-semibold text-text-light hover:text-primary transition-colors">
+                  Tümünü gör →
                 </Link>
-                {[
-                  { title: "Duvar Dekorasyonu", desc: "Evinizi sanata dönüştürün.", slug: "duvar-dekorasyonu", icon: "🏠", bg: "bg-amber-50" },
-                  { title: "Albümler ve Kitaplar", desc: "Hikayenizi sayfalarca anlatın.", slug: "albumler-ve-kitaplar", icon: "📖", bg: "bg-emerald-50" },
-                  { title: "Kişiye Özel Hediyeler", desc: "Sevdiklerinizi şaşırtın.", slug: "kisiye-ozel-hediyeler", icon: "🎁", bg: "bg-violet-50" },
-                ].map((cat) => (
-                  <Link key={cat.slug} href={`/kategoriler/${cat.slug}`}
-                    className={`group relative overflow-hidden rounded-3xl ${cat.bg} flex flex-col justify-between p-6 hover:shadow-hover transition-all duration-300 hover:-translate-y-1`}>
-                    <span className="text-3xl group-hover:scale-110 transition-transform duration-300 inline-block">{cat.icon}</span>
-                    <div>
-                      <h3 className="font-serif text-base text-text mb-1 group-hover:text-primary transition-colors">{cat.title}</h3>
-                      <p className="text-xs text-text-light leading-relaxed hidden lg:block">{cat.desc}</p>
-                    </div>
-                  </Link>
-                ))}
               </div>
-            )}
-          </div>
-        </section>
+              <HomeCategoryRows rows={catRows} />
+            </div>
+          </section>
+        )}
 
         {/* 3b. Koleksiyonlar — admin'in kürettiği ürün şeritleri */}
         {collectionRows.length > 0 && (

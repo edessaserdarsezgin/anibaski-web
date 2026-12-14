@@ -68,8 +68,8 @@ export default function BeforeAfterSlider({
       <div className="absolute top-0 bottom-0 w-0.5 bg-white shadow" style={{ left: `${pos}%` }}>
         <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white shadow flex items-center justify-center text-text text-xs">⇄</div>
       </div>
-      <span className="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-black/50 text-white text-[10px] font-semibold">Önce</span>
-      <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-primary text-white text-[10px] font-semibold">Sonra</span>
+      <span className="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-black/50 text-white text-xs font-semibold">Önce</span>
+      <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-primary text-white text-xs font-semibold">Sonra</span>
     </div>
   );
 }

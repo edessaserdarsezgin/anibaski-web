@@ -231,7 +231,7 @@ export default function IndirimPage() {
                 <input value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="HOSGELDIN15" className={inputCls} /></div>
               <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-text">Maks. Kullanım (ops.)</label>
                 <input type="number" min="1" value={form.maxUses} onChange={e => setForm(f => ({ ...f, maxUses: e.target.value }))} className={inputCls} />
-                <span className="text-[11px] text-secondary">Toplam (tüm müşteriler) kullanım sınırı. Boş = sınırsız.</span></div>
+                <span className="text-xs text-secondary">Toplam (tüm müşteriler) kullanım sınırı. Boş = sınırsız.</span></div>
               <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-text">Rozet Rengi (ürün kartı)</label>
                 <div className="flex items-center gap-2">
                   <ColorPairPicker
@@ -239,7 +239,7 @@ export default function IndirimPage() {
                     onBgChange={c => setForm(f => ({ ...f, badgeColor: c }))}
                     onTextChange={c => setForm(f => ({ ...f, badgeTextColor: c }))}
                   />
-                  <span className="text-[11px] font-semibold rounded-full px-2 py-0.5 border whitespace-nowrap"
+                  <span className="text-xs font-semibold rounded-full px-2 py-0.5 border whitespace-nowrap"
                     style={{ color: form.badgeTextColor, backgroundColor: form.badgeColor, borderColor: form.badgeColor }}>
                     🎟️ {form.code || "KOD"} ile {form.valueType === "percentage" ? `%${form.value || "X"}` : `${form.value || "X"} ₺`}
                   </span>
@@ -247,7 +247,7 @@ export default function IndirimPage() {
               <label className="flex items-start gap-2 cursor-pointer col-span-2">
                 <input type="checkbox" checked={form.firstOrderOnly} onChange={e => setForm(f => ({ ...f, firstOrderOnly: e.target.checked }))} className="w-4 h-4 accent-primary mt-0.5" />
                 <span className="text-sm text-text">Yalnız ilk sipariş
-                  <span className="block text-[11px] text-secondary font-normal">Müşteri başına geçerli (sınırsız müşteri). Tek müşteriyle sınırlamak için Maks. Kullanım = 1.</span>
+                  <span className="block text-xs text-secondary font-normal">Müşteri başına geçerli (sınırsız müşteri). Tek müşteriyle sınırlamak için Maks. Kullanım = 1.</span>
                 </span></label>
               {form.firstOrderOnly && (
                 <div className="flex flex-col gap-1.5 col-span-2"><label className="text-xs font-semibold text-text">İlk sipariş kapsamı</label>
@@ -255,7 +255,7 @@ export default function IndirimPage() {
                     { value: "site", label: "Müşterinin sitedeki ilk siparişi" },
                     { value: "product", label: "Müşterinin bu kapsamdaki üründe ilk siparişi" },
                   ]} />
-                  <span className="text-[11px] text-secondary">&quot;Üründe ilk sipariş&quot; için kuponu Ürün/Kategori kapsamına ayarlayın; müşteri o ürünü daha önce almadıysa geçerli.</span></div>
+                  <span className="text-xs text-secondary">&quot;Üründe ilk sipariş&quot; için kuponu Ürün/Kategori kapsamına ayarlayın; müşteri o ürünü daha önce almadıysa geçerli.</span></div>
               )}
             </div>
           )}

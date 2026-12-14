@@ -27,7 +27,7 @@ export default function CampaignTiles({ cards }: { cards: CampaignCard[] }) {
               <div className="absolute inset-0 bg-gradient-to-t from-text/75 via-text/25 to-transparent" />
               <div className="relative">
                 {c.coupon_code && (
-                  <span className="inline-block mb-2 text-[11px] font-mono font-semibold px-2 py-0.5 rounded border border-dashed border-white/60 text-white">
+                  <span className="inline-block mb-2 text-xs font-mono font-semibold px-2 py-0.5 rounded border border-dashed border-white/60 text-white">
                     {c.coupon_code}
                   </span>
                 )}

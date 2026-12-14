@@ -18,7 +18,7 @@ export default function CreditStatsView({ stats }: { stats: CreditStats }) {
           {items.map((it) => (
             <div key={it.label} className="rounded-xl border border-border bg-bg px-3 py-2 text-center">
               <p className="text-lg font-semibold text-text">{it.value}</p>
-              <p className="text-[11px] text-text-light">{it.label}</p>
+              <p className="text-xs text-text-light">{it.label}</p>
             </div>
           ))}
         </div>

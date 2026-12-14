@@ -106,7 +106,7 @@ export default function BelgeAyarlariPage() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={cfg.logoUrl} alt="" className="w-14 h-14 rounded-lg object-contain border border-border" />
             ) : (
-              <div className="w-14 h-14 rounded-lg border border-dashed border-border flex items-center justify-center text-[10px] text-text-light text-center">Logo yok</div>
+              <div className="w-14 h-14 rounded-lg border border-dashed border-border flex items-center justify-center text-xs text-text-light text-center">Logo yok</div>
             )}
             <label className="text-sm text-primary font-semibold cursor-pointer hover:underline">
               {uploading ? "Yükleniyor..." : cfg.logoUrl ? "Logo değiştir" : "Logo yükle"}

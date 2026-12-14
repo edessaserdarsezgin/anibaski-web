@@ -31,7 +31,7 @@ export default function CategoryIconStrip({ categories }: { categories: Cat[] })
                     )}
                   </span>
                 </span>
-                <span className="text-[11px] sm:text-xs font-medium text-text leading-tight line-clamp-2 group-hover:text-primary transition-colors">
+                <span className="text-xs font-medium text-text leading-tight line-clamp-2 group-hover:text-primary transition-colors">
                   {c.name}
                 </span>
               </Link>

@@ -348,7 +348,7 @@ export default function SepetPage() {
                       const originalUnit = item.basePrice + addons;
                       const discounted = originalUnit > item.unitPrice;
                       return (
-                        <p className="text-[11px] text-text-light whitespace-nowrap">
+                        <p className="text-xs text-text-light whitespace-nowrap">
                           {discounted && (
                             <span className="line-through mr-1">{originalUnit.toLocaleString("tr-TR")} ₺</span>
                           )}
@@ -373,11 +373,11 @@ export default function SepetPage() {
                       </div>
                     ))}
                     {photoUrls[index].length > 5 && (
-                      <span className="text-[11px] text-text-light font-semibold">
+                      <span className="text-xs text-text-light font-semibold">
                         +{photoUrls[index].length - 5} fotoğraf
                       </span>
                     )}
-                    <span className="text-[11px] text-text-light ml-1">
+                    <span className="text-xs text-text-light ml-1">
                       {photoUrls[index].length} fotoğraf yüklendi
                     </span>
                   </div>

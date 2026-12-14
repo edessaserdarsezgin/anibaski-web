@@ -37,7 +37,7 @@ export default function OrderNoteInput({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[11px] font-semibold text-text-light uppercase tracking-wider">İç Not</label>
+      <label className="text-xs font-semibold text-text-light uppercase tracking-wider">İç Not</label>
       <div className="flex gap-2 items-end">
         <textarea
           value={note}

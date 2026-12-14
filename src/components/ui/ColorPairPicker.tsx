@@ -14,11 +14,11 @@ export default function ColorPairPicker({ bgColor, textColor, onBgChange, onText
   return (
     <>
       <div className="flex flex-col gap-0.5 items-center shrink-0">
-        <span className="text-[10px] text-text-light">Arka</span>
+        <span className="text-xs text-text-light">Arka</span>
         <input type="color" value={bgColor} onChange={e => onBgChange(e.target.value)} className={cls} />
       </div>
       <div className="flex flex-col gap-0.5 items-center shrink-0">
-        <span className="text-[10px] text-text-light">Yazı</span>
+        <span className="text-xs text-text-light">Yazı</span>
         <input type="color" value={textColor} onChange={e => onTextChange(e.target.value)} className={cls} />
       </div>
     </>

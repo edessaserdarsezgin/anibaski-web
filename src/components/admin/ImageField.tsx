@@ -10,7 +10,7 @@ export default function ImageField({ value, uploading, onUpload, onClear }: {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={value} alt="" className="w-14 h-14 rounded-lg object-cover border border-border" />
       ) : (
-        <div className="w-14 h-14 rounded-lg border border-dashed border-border flex items-center justify-center text-[10px] text-text-light text-center px-1">Görsel yok</div>
+        <div className="w-14 h-14 rounded-lg border border-dashed border-border flex items-center justify-center text-xs leading-tight text-text-light text-center px-1">Görsel yok</div>
       )}
       <label className="text-sm text-primary font-semibold cursor-pointer hover:underline">
         {uploading ? "Yükleniyor..." : value ? "Değiştir" : "Görsel Yükle"}

@@ -106,7 +106,7 @@ export default function ReviewGrid({ reviews, avgRating }: { reviews: ReviewItem
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm font-semibold text-text leading-tight">{displayName}</p>
                         {r.verifiedPurchase && (
-                          <span className="text-[10px] font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5 leading-tight">
+                          <span className="text-xs font-semibold text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5 leading-tight">
                             ✓ Doğrulanmış Alıcı
                           </span>
                         )}

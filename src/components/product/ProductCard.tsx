@@ -75,7 +75,7 @@ export default function ProductCard({ product, priority = false, showDescription
               {labels.map((pt) => (
                 <span
                   key={pt.tagId}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-md"
+                  className="px-2.5 py-1 rounded-lg text-xs font-bold shadow-md"
                   style={{ backgroundColor: pt.tag.color, color: pt.tag.text_color ?? "#ffffff" }}
                 >
                   {pt.tag.name}
@@ -108,7 +108,7 @@ export default function ProductCard({ product, priority = false, showDescription
           />
           {product.couponBadge && (
             <p
-              className="mt-1.5 text-[11px] font-semibold rounded-full px-2 py-0.5 w-fit border"
+              className="mt-1.5 text-xs font-semibold rounded-full px-2 py-0.5 w-fit border"
               style={{
                 color: product.couponBadge.textColor ?? "#ffffff",
                 backgroundColor: product.couponBadge.color ?? "#e07a5f",

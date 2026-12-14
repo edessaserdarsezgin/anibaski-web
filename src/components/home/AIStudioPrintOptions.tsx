@@ -91,9 +91,9 @@ export default function AIStudioPrintOptions() {
               <span className="text-3xl">{opt.icon}</span>
               <div className="flex flex-col gap-1 flex-1">
                 <p className="font-semibold text-text text-sm leading-tight">{opt.name}</p>
-                <p className="text-text-light text-[11px] leading-snug">{opt.desc}</p>
+                <p className="text-text-light text-xs leading-snug">{opt.desc}</p>
               </div>
-              <span className={`self-start text-[10px] font-semibold px-2 py-0.5 rounded-full ${opt.badgeColor}`}>
+              <span className={`self-start text-xs font-semibold px-2 py-0.5 rounded-full ${opt.badgeColor}`}>
                 {opt.badge}
               </span>
             </Link>

@@ -292,7 +292,7 @@ export default function StudyoClient({ isLoggedIn }: { isLoggedIn: boolean }) {
                 <div className="text-3xl mb-3">{t.icon}</div>
                 <p className="font-semibold text-text flex items-center gap-2">
                   {t.name}
-                  {!t.active && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent/30 text-text-light">Yakında</span>}
+                  {!t.active && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent/30 text-text-light">Yakında</span>}
                 </p>
                 <p className="text-sm text-secondary mt-1">{t.description}</p>
               </button>

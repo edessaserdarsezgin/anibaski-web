@@ -122,12 +122,12 @@ export default function AdminSoruCevapPage() {
                 </div>
                 <div className="flex gap-1.5 flex-wrap">
                   {!q.answer && (
-                    <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+                    <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
                       Bekliyor
                     </span>
                   )}
                   {!q.isVisible && (
-                    <span className="text-[11px] font-semibold text-text-light bg-bg border border-border rounded-full px-2 py-0.5">
+                    <span className="text-xs font-semibold text-text-light bg-bg border border-border rounded-full px-2 py-0.5">
                       Gizli
                     </span>
                   )}

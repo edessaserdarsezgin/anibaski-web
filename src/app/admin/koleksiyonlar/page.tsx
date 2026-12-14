@@ -288,10 +288,10 @@ export default function AdminKoleksiyonlarPage() {
                                   <img src={col.hero_image} alt="" className="w-7 h-7 rounded-md object-cover border border-border" />
                                 )}
                                 <p className="text-sm font-semibold text-text truncate">{col.name}</p>
-                                {!col.is_active && <span className="text-[10px] font-semibold text-text-light bg-border/60 rounded-full px-2 py-0.5 shrink-0">Pasif</span>}
+                                {!col.is_active && <span className="text-xs font-semibold text-text-light bg-border/60 rounded-full px-2 py-0.5 shrink-0">Pasif</span>}
                               </div>
                               <p className="text-xs text-text-light">{col.slug}</p>
-                              {col.show_on_home && <p className="text-[10px] text-primary font-semibold">🏠 Ana sayfada</p>}
+                              {col.show_on_home && <p className="text-xs text-primary font-semibold">🏠 Ana sayfada</p>}
                             </div>
                           </div>
                           <div className="flex items-center gap-3 shrink-0">
