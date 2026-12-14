@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { normalizePhone } from "@/lib/phone";
+import { normalizePhone, toStoredPhone, MOBILE_PHONE_ERROR, PHONE_ERROR } from "@/lib/phone";
 
 export async function PATCH(req: NextRequest) {
   const supabase = await createClient();
@@ -12,6 +12,11 @@ export async function PATCH(req: NextRequest) {
   if (!phone || !phone.trim()) {
     return NextResponse.json({ error: "Telefon numarası zorunludur." }, { status: 400 });
   }
+  const storedPhone = toStoredPhone(phone, { mobile: true });
+  if (!storedPhone) return NextResponse.json({ error: MOBILE_PHONE_ERROR }, { status: 400 });
+  const hasLandline = typeof landline === "string" && landline.trim() !== "";
+  const storedLandline = hasLandline ? toStoredPhone(landline) : null;
+  if (hasLandline && !storedLandline) return NextResponse.json({ error: `Sabit hat: ${PHONE_ERROR}` }, { status: 400 });
 
   // Mevcut telefonu kontrol et — değişmişse phone_verified resetlensin
   const { data: current } = await supabase
@@ -35,8 +40,8 @@ export async function PATCH(req: NextRequest) {
 
   const updates: Record<string, unknown> = {
     fullName: fullName || null,
-    phone: phone.trim(),
-    landline: (typeof landline === "string" && landline.trim()) ? landline.trim() : null,
+    phone: storedPhone,
+    landline: storedLandline,
   };
   if (typeof notify_delivery_contact === "boolean") {
     updates.notify_delivery_contact = notify_delivery_contact;
@@ -44,7 +49,7 @@ export async function PATCH(req: NextRequest) {
   if (typeof marketing_consent === "boolean") {
     updates.marketing_consent = marketing_consent;
   }
-  if (current?.phone !== phone.trim()) {
+  if (normalizePhone(current?.phone) !== normalizePhone(storedPhone)) {
     updates.phone_verified = false;
   }
 

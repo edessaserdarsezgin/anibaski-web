@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import BackButton from "@/components/ui/BackButton";
 import AuthTabs from "@/components/auth/AuthTabs";
 import PasswordInput from "@/components/auth/PasswordInput";
+import { toStoredPhone, MOBILE_PHONE_ERROR } from "@/lib/phone";
 
 export default function KayitPage() {
   const [fullName, setFullName] = useState("");
@@ -26,6 +27,8 @@ export default function KayitPage() {
       setError("Devam etmek için Üye Müşteri Aydınlatma Metni'ni onaylamanız gerekiyor.");
       return;
     }
+    const storedPhone = toStoredPhone(phone, { mobile: true });
+    if (!storedPhone) { setError(MOBILE_PHONE_ERROR); return; }
     setError("");
     setLoading(true);
 
@@ -34,7 +37,7 @@ export default function KayitPage() {
       const res = await fetch("/api/auth/check-phone", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phone.trim() }),
+        body: JSON.stringify({ phone: storedPhone }),
       });
       const json = await res.json();
       if (!json.available) {
@@ -53,7 +56,7 @@ export default function KayitPage() {
       options: {
         data: {
           full_name: fullName,
-          phone: phone.trim(),
+          phone: storedPhone,
           marketing_consent: marketingConsent,
         },
       },
@@ -164,6 +167,7 @@ export default function KayitPage() {
             <label className="text-sm font-semibold text-text">Telefon</label>
             <input
               type="tel"
+              inputMode="tel"
               required
               autoComplete="tel"
               value={phone}

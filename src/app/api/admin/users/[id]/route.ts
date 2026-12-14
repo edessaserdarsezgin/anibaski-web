@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { toStoredPhone, MOBILE_PHONE_ERROR } from "@/lib/phone";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
 
@@ -21,7 +22,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const updates: Record<string, unknown> = {};
   if (typeof fullName === "string") updates.fullName = fullName.trim() || null;
-  if (typeof phone === "string") updates.phone = phone.trim() || null;
+  if (typeof phone === "string") {
+    if (!phone.trim()) updates.phone = null;
+    else {
+      const stored = toStoredPhone(phone, { mobile: true });
+      if (!stored) return NextResponse.json({ error: MOBILE_PHONE_ERROR }, { status: 400 });
+      updates.phone = stored;
+    }
+  }
   if (role) updates.role = role;
   if (typeof notify_delivery_contact === "boolean") updates.notify_delivery_contact = notify_delivery_contact;
 

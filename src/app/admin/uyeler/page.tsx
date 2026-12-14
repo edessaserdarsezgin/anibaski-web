@@ -3,6 +3,7 @@ import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import RoleSelect from "./RoleSelect";
 import { isAiStudioEnabled } from "@/lib/aiStudio";
+import { displayPhone } from "@/lib/phone";
 import { PageHeader, TablePanel, Th, EmptyState, money } from "../_shell/ui";
 import UserDelete from "./UserDelete";
 
@@ -93,7 +94,7 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
                 <Link href={`/admin/uyeler/${u.id}`} className="min-w-0">
                   <p className="font-semibold text-text truncate">{u.fullName || "İsimsiz"}</p>
                   <p className="text-xs text-text-light truncate">{u.email}</p>
-                  <p className="text-xs text-text-light mt-0.5">{u.phone || "Telefon yok"} · {joined(u.createdAt)}</p>
+                  <p className="text-xs text-text-light mt-0.5">{u.phone ? displayPhone(u.phone) : "Telefon yok"} · {joined(u.createdAt)}</p>
                 </Link>
                 <RoleSelect userId={u.id} currentRole={u.role} colorMap={ROLE_COLOR} />
               </div>
@@ -139,7 +140,7 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
                     <Link href={`/admin/uyeler/${u.id}`} className="text-text font-semibold hover:text-primary">{u.fullName || "İsimsiz"}</Link>
                     <p className="text-xs text-text-light">{u.email}</p>
                   </td>
-                  <td className="px-4 py-3 text-text-light">{u.phone || "Yok"}</td>
+                  <td className="px-4 py-3 text-text-light whitespace-nowrap tabular-nums">{u.phone ? displayPhone(u.phone) : "Yok"}</td>
                   <td className="px-4 py-3 text-text-light text-xs whitespace-nowrap">{joined(u.createdAt)}</td>
                   <td className="px-4 py-3 text-center tabular-nums">{stat?.count ?? 0}</td>
                   <td className="px-4 py-3 text-right font-semibold text-primary tabular-nums">{stat ? money(stat.total) : "0 ₺"}</td>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { toStoredPhone, PHONE_ERROR } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAddressLocation } from "@/lib/shipping/addressLocation";
 
@@ -26,10 +27,12 @@ export async function POST(req: NextRequest) {
   // İl/ilçe sunucuda doğrulanır — istemci seçim kutusu kullansa da ona güvenilmez.
   const loc = resolveAddressLocation({ city, cityCode, district });
   if (!loc.ok) return NextResponse.json({ error: loc.error }, { status: 400 });
+  const storedPhone = toStoredPhone(phone);
+  if (!storedPhone) return NextResponse.json({ error: PHONE_ERROR }, { status: 400 });
 
   const { data, error } = await supabase
     .from("addresses")
-    .insert({ userId: user.id, title, fullName, phone, address, city, district: loc.district, zip: zip || null, city_code: loc.city_code })
+    .insert({ userId: user.id, title, fullName, phone: storedPhone, address, city, district: loc.district, zip: zip || null, city_code: loc.city_code })
     .select()
     .single();
 
