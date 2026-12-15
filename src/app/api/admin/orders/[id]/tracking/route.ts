@@ -3,6 +3,7 @@ import { sendShippingNotification } from "@/lib/email/shippingNotification";
 import { notifyShippingUpdate } from "@/lib/whatsapp/notify";
 import { requireAdmin } from "@/lib/auth";
 import { recordShipment, type DispatchDeps } from "@/lib/shipping/dispatch";
+import { channels } from "@/lib/notify";
 import { isKnownCarrier } from "@/lib/shipping/carrier/registry";
 import { CarrierError } from "@/lib/shipping/carrier/provider";
 
@@ -17,26 +18,33 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // yalnız takip linki üretilmez.
   const carrierId = typeof carrier === "string" && isKnownCarrier(carrier) ? carrier : "other";
 
+  // Kanal seçimi: admin › Bildirimler (kargoya verildi)
+  const ch = await channels("shipping_update");
+
   try {
     await recordShipment(
       {
         supabase: admin.supabase as unknown as DispatchDeps["supabase"],
-        sendEmail: (p) =>
-          sendShippingNotification({
+        sendEmail: async (p) => {
+          if (!ch.email) return;
+          await sendShippingNotification({
             orderId: p.orderId,
             customerEmail: p.customerEmail,
             customerName: p.customerName,
             trackingCode: p.trackingCode,
             carrierName: p.carrierName,
             trackingUrl: p.trackingUrl,
-          }),
-        sendWhatsApp: (p) =>
+          });
+        },
+        sendWhatsApp: (p) => {
+          if (!ch.whatsapp) return;
           notifyShippingUpdate({
             phone: p.phone,
             orderNo: p.orderNo,
             trackingCode: p.trackingCode,
             trackingUrl: p.trackingUrl,
-          }),
+          });
+        },
       },
       id,
       { carrier: carrierId, trackingCode: String(trackingCode ?? ""), shipmentId: null, labelUrl: null },

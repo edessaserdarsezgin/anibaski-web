@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { sendOrderNotification } from "@/lib/email/orderNotification";
-import { notifyOrderCreated } from "@/lib/whatsapp/notify";
-import { collectOrderNotes } from "@/lib/orderNote";
+import { notifyOrderPlaced } from "@/lib/notify";
 import { getShippingSettings } from "@/lib/shipping";
 import { computeItemUnitPrice, type DiscountFields } from "@/lib/pricing";
 import { getActiveItemPromotions, getActiveCartAutoPromotions, validateCoupon, getDiscountStacking } from "@/lib/promotions";
@@ -209,64 +207,7 @@ export async function POST(req: NextRequest) {
   // Kapıda ödemede bildirim hemen gönderilir (ödeme zaten kapıda)
   // Kredi kartında bildirimler PayTR callback'te gönderilir (ödeme onayı sonrası)
   if (paymentMethod === "cod") {
-    const [{ data: address }, { data: profile }] = await Promise.all([
-      supabase.from("addresses").select("fullName, phone, address, district, city").eq("id", shippingAddressId).single(),
-      supabase.from("profiles").select("phone, phone_verified, notify_delivery_contact").eq("id", user.id).single(),
-    ]);
-
-    const itemsText = computedItems.map((item) => {
-      const name = item.productName ?? item.productId;
-      const vs = item.variantSelections as Record<string, { label?: string }> | null;
-      const variants = vs && Object.keys(vs).length > 0
-        ? " (" + Object.values(vs).map((v) => v?.label).filter(Boolean).join(", ") + ")"
-        : "";
-      const unitPrice = item.unitPrice.toLocaleString("tr-TR");
-      const lineTotal = (item.unitPrice * item.quantity).toLocaleString("tr-TR");
-      const priceStr = item.quantity > 1 ? `${unitPrice} ₺ × ${item.quantity} = ${lineTotal} ₺` : `${lineTotal} ₺`;
-      return `• ${name}${variants}: ${priceStr}`;
-    }).join("\n");
-
-    const orderNote = collectOrderNotes(computedItems.map((item) =>
-      (productMap.get(item.productId) as { order_note?: string | null } | undefined)?.order_note));
-
-    const notifyPayload = {
-      orderNo: order.id.slice(0, 8).toUpperCase(),
-      subtotal,
-      shippingFee: baseShipping,
-      codFee,
-      total,
-      items: itemsText,
-      discountCode: validatedCouponCode,
-      discountAmount: discountAmount > 0 ? discountAmount : null,
-      orderNote,
-    };
-
-    const recipients = new Set<string>();
-    // Yalnız DOĞRULANMIŞ kendi telefonuna bildirim (yanlış/typo numaraya spam gitmesin)
-    if (profile?.phone && profile.phone_verified) recipients.add(profile.phone);
-    if (profile?.notify_delivery_contact && address?.phone) recipients.add(address.phone);
-
-    recipients.forEach((phone) => notifyOrderCreated({ phone, ...notifyPayload }));
-
-    sendOrderNotification({
-      orderId: order.id,
-      customerEmail: user.email!,
-      customerName: user.user_metadata?.full_name ?? null,
-      items: computedItems.map((item) => ({
-        productName: item.productName ?? item.productId,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        uploadedImages: item.uploadedImages,
-      })),
-      subtotal,
-      shippingFee: baseShipping,
-      codFee,
-      total,
-      shippingAddress: address ?? { fullName: "", phone: "", address: "", district: "", city: "" },
-      discountCode: validatedCouponCode,
-      discountAmount: discountAmount > 0 ? discountAmount : null,
-      orderNote,
-    }).catch((err) => console.error("[orderNotification]", err));
+    notifyOrderPlaced(order.id).catch((err) => console.error("[orders] bildirim:", err));
   }
 
   return NextResponse.json({ orderId: order.id });

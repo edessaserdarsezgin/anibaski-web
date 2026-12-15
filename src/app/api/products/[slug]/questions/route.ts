@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { sendQuestionNotification } from "@/lib/email/questionNotification";
-import { notifyAdminNewQuestion, getAdminPhone } from "@/lib/whatsapp/notify";
+import { notifyNewQuestion } from "@/lib/notify";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -49,31 +48,15 @@ export async function POST(req: NextRequest, { params }: Props) {
 
   if (error) return NextResponse.json({ error: "Soru gönderilemedi." }, { status: 500 });
 
-  // Kullanıcı adını ve admin telefonunu paralel çek
-  const [{ data: profile }, adminPhone] = await Promise.all([
-    admin.from("profiles").select('"fullName"').eq("id", user.id).single(),
-    getAdminPhone(),
-  ]);
-
-  sendQuestionNotification({
-    productName: product.name,
-    productSlug: slug,
-    customerName: profile?.fullName ?? null,
-    question: q,
-  }).catch(() => {});
-
-  if (adminPhone && questionRow) {
-    const sent = await notifyAdminNewQuestion(adminPhone, {
+  const { data: profile } = await admin.from("profiles").select('"fullName"').eq("id", user.id).single();
+  if (questionRow) {
+    await notifyNewQuestion({
+      id: questionRow.id,
       productName: product.name,
       productSlug: slug,
       customerName: profile?.fullName ?? null,
       question: q,
-    });
-    if (sent) {
-      await admin.from("product_questions")
-        .update({ waNotifiedAt: new Date().toISOString() })
-        .eq("id", questionRow.id);
-    }
+    }).catch((e) => console.error("[questions] bildirim:", e));
   }
 
   return NextResponse.json({ ok: true });

@@ -31,6 +31,7 @@ const icons = {
   reports: <I><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></I>,
   shipping: <I><path d="M2 6h11v10H2zM13 10h4l3 3v3h-7" /><circle cx="6" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></I>,
   company: <I><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4" /></I>,
+  notifications: <I><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></I>,
   documents: <I><path d="M6 9V3h12v6M6 17H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2" /><path d="M6 14h12v7H6z" /></I>,
   aiCredit: <I><circle cx="12" cy="12" r="9" /><path d="M12 7v10M9.5 9.5h3.75a1.75 1.75 0 0 1 0 3.5h-2.5a1.75 1.75 0 0 0 0 3.5H14.5" /></I>,
   aiTools: <I><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z" /><path d="M19 16v4M17 18h4" /></I>,
@@ -67,6 +68,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { label: "Ayarlar", items: [
     { href: "/admin/kargo-ayarlari", label: "Kargo", icon: icons.shipping, keywords: "kargo ücret eşik" },
     { href: "/admin/firma-bilgileri", label: "Firma Bilgileri", icon: icons.company },
+    { href: "/admin/bildirimler", label: "Bildirimler", icon: icons.notifications, keywords: "e-posta whatsapp mail bildirim" },
     { href: "/admin/belgeler", label: "Belge Ayarları", icon: icons.documents, keywords: "makbuz yazdır" },
     { href: "/admin/ai-kredi", label: "AI Kredi", icon: icons.aiCredit, keywords: "kredi stüdyo" },
     { href: "/admin/ai-araclar", label: "AI Araçlar", icon: icons.aiTools, keywords: "stüdyo yapay zeka" },

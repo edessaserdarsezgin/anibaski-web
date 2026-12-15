@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sendAbandonedCartEmail } from "@/lib/email/abandonedCart";
 import { notifyAbandonedCart } from "@/lib/whatsapp/notify";
+import { channels } from "@/lib/notify";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 const REMINDER_COUPON = "SEPET10";
@@ -104,8 +105,10 @@ async function sendReminder(
   const cartUrl = `${SITE_URL}/sepet`;
   const couponCode = REMINDER_COUPON;
 
+  const ch = await channels("abandoned_cart");
+
   // E-posta gönder
-  if (profile.email) {
+  if (ch.email && profile.email) {
     await sendAbandonedCartEmail({
       to: profile.email,
       customerName: profile.fullName,
@@ -118,7 +121,7 @@ async function sendReminder(
   }
 
   // WhatsApp gönder
-  if (profile.phone) {
+  if (ch.whatsapp && profile.phone) {
     notifyAbandonedCart({
       phone: profile.phone,
       itemCount: snap.item_count,

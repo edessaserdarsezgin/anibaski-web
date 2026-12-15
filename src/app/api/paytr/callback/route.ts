@@ -1,8 +1,6 @@
 import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { sendOrderNotification } from "@/lib/email/orderNotification";
-import { notifyOrderCreated } from "@/lib/whatsapp/notify";
-import { collectOrderNotes } from "@/lib/orderNote";
+import { notifyOrderPlaced } from "@/lib/notify";
 import { grantOrderCredits, creditBaseOf, spendCredits } from "@/lib/studioCredits";
 import crypto from "crypto";
 
@@ -74,77 +72,13 @@ export async function POST(req: NextRequest) {
         console.error("[PayTR callback] grantOrderCredits:", err);
       }
 
-      const [{ data: address }, { data: orderItems }, { data: profile }] = await Promise.all([
-        adminClient.from("addresses").select("fullName, phone, address, district, city").eq("id", order.addressId).single(),
-        adminClient.from("order_items").select("quantity, unitPrice, uploadedImages, variantSelections, product:products(name, order_note)").eq("orderId", orderId),
-        adminClient.from("profiles").select("email, fullName, phone, phone_verified, notify_delivery_contact").eq("id", order.userId).single(),
-      ]);
-
       // Kupon used_count'u ödeme onayı sonrası atomik artır; limit dolunca pasife al
       // (callback idempotent — paymentStatus.neq.paid koruması sayesinde bir kez çalışır)
       if (order.discount_code) {
         await adminClient.rpc("increment_coupon_use", { p_code: order.discount_code });
       }
 
-      const itemsText = (orderItems ?? []).map((item) => {
-        const p = item.product as { name: string } | { name: string }[] | null;
-        const name = (Array.isArray(p) ? p[0]?.name : p?.name) ?? "Ürün";
-        const vs = item.variantSelections as Record<string, string> | null;
-        const variants = vs && Object.keys(vs).length > 0
-          ? " (" + Object.entries(vs).map(([k, v]) => `${k}: ${v}`).join(", ") + ")"
-          : "";
-        const unitPrice = Number(item.unitPrice).toLocaleString("tr-TR");
-        const lineTotal = (Number(item.unitPrice) * item.quantity).toLocaleString("tr-TR");
-        const priceStr = item.quantity > 1 ? `${unitPrice} ₺ × ${item.quantity} = ${lineTotal} ₺` : `${lineTotal} ₺`;
-        return `• ${name}${variants}: ${priceStr}`;
-      }).join("\n");
-
-      const orderNote = collectOrderNotes((orderItems ?? []).map((item) => {
-        const p = item.product as { order_note: string | null } | { order_note: string | null }[] | null;
-        return Array.isArray(p) ? p[0]?.order_note : p?.order_note;
-      }));
-
-      const notifyPayload = {
-        orderNo: orderId.slice(0, 8).toUpperCase(),
-        subtotal: Number(order.subtotal),
-        shippingFee: Number(order.shippingFee),
-        total: Number(order.total),
-        items: itemsText,
-        discountCode: order.discount_code ?? null,
-        discountAmount: order.discount_amount ? Number(order.discount_amount) : null,
-        orderNote,
-      };
-
-      const recipients = new Set<string>();
-      // Yalnız DOĞRULANMIŞ kendi telefonuna bildirim
-      if (profile?.phone && profile.phone_verified) recipients.add(profile.phone);
-      if (profile?.notify_delivery_contact && address?.phone) recipients.add(address.phone);
-
-      recipients.forEach((phone) => notifyOrderCreated({ phone, ...notifyPayload }));
-
-      if (profile?.email) {
-        sendOrderNotification({
-          orderId,
-          customerEmail: profile.email,
-          customerName: profile.fullName ?? null,
-          items: (orderItems ?? []).map((item) => {
-            const p = item.product as { name: string } | { name: string }[] | null;
-            return {
-              productName: (Array.isArray(p) ? p[0]?.name : p?.name) ?? "Ürün",
-              quantity: item.quantity,
-              unitPrice: Number(item.unitPrice),
-              uploadedImages: (item.uploadedImages as string[]) ?? [],
-            };
-          }),
-          subtotal: Number(order.subtotal),
-          shippingFee: Number(order.shippingFee),
-          total: Number(order.total),
-          shippingAddress: address ?? { fullName: "", phone: "", address: "", district: "", city: "" },
-          discountCode: order.discount_code ?? null,
-          discountAmount: order.discount_amount ? Number(order.discount_amount) : null,
-          orderNote,
-        }).catch((err) => console.error("[orderNotification]", err));
-      }
+      notifyOrderPlaced(orderId).catch((err) => console.error("[PayTR callback] bildirim:", err));
     }
   } else {
     await adminClient

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { sendReviewNotification } from "@/lib/email/reviewNotification";
-import { notifyAdminNewReview, getAdminPhone } from "@/lib/whatsapp/notify";
+import { notifyNewReview } from "@/lib/notify";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -92,35 +91,17 @@ export async function POST(req: NextRequest, { params }: Props) {
     return NextResponse.json({ error: "Yorum kaydedilemedi." }, { status: 500 });
   }
 
-  // Kullanıcı adını ve admin telefonunu al, ardından bildirimleri gönder
-  const [{ data: profile }, adminPhone] = await Promise.all([
-    admin.from("profiles").select('"fullName"').eq("id", user.id).single(),
-    getAdminPhone(),
-  ]);
-
-  sendReviewNotification({
-    productName: product.name,
-    productSlug: slug,
-    customerName: profile?.fullName ?? null,
-    rating,
-    title: title?.trim() || null,
-    body: body?.trim() || null,
-  }).catch(() => {});
-
-  if (adminPhone && reviewRow) {
-    const sent = await notifyAdminNewReview(adminPhone, {
+  const { data: profile } = await admin.from("profiles").select('"fullName"').eq("id", user.id).single();
+  if (reviewRow) {
+    await notifyNewReview({
+      id: reviewRow.id,
       productName: product.name,
       productSlug: slug,
       customerName: profile?.fullName ?? null,
       rating,
       title: title?.trim() || null,
       body: body?.trim() || null,
-    });
-    if (sent) {
-      await admin.from("product_reviews")
-        .update({ waNotifiedAt: new Date().toISOString() })
-        .eq("id", reviewRow.id);
-    }
+    }).catch((e) => console.error("[reviews] bildirim:", e));
   }
 
   return NextResponse.json({ ok: true });

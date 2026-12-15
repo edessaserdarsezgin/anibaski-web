@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getAdminPhone, notifyAdminNewReview, notifyAdminNewQuestion } from "@/lib/whatsapp/notify";
+import { channels } from "@/lib/notify";
 
 const MAX_RETRY = 3;
 const DELAY_MINUTES = 10;
@@ -13,6 +14,11 @@ export async function GET(req: NextRequest) {
 
   const admin = createAdminClient();
   const cutoff = new Date(Date.now() - DELAY_MINUTES * 60 * 1000).toISOString();
+  // WhatsApp kapalıysa (admin › Bildirimler) yeniden deneme yapılmaz
+  const [reviewCh, questionCh] = await Promise.all([channels("admin_new_review"), channels("admin_new_question")]);
+  if (!reviewCh.whatsapp && !questionCh.whatsapp) {
+    return NextResponse.json({ ok: true, skipped: "WhatsApp bildirimleri kapalı" });
+  }
   const adminPhone = await getAdminPhone();
 
   if (!adminPhone) {
@@ -22,7 +28,7 @@ export async function GET(req: NextRequest) {
   let reviewsSent = 0, questionsSent = 0;
 
   // Bildirim gönderilmemiş yorumlar
-  const { data: reviews } = await admin
+  const { data: reviews } = !reviewCh.whatsapp ? { data: [] } : await admin
     .from("product_reviews")
     .select(`id, rating, title, body, "waRetryCount",
       product:products!product_reviews_productId_fkey(name, slug),
@@ -55,7 +61,7 @@ export async function GET(req: NextRequest) {
   }
 
   // Bildirim gönderilmemiş sorular
-  const { data: questions } = await admin
+  const { data: questions } = !questionCh.whatsapp ? { data: [] } : await admin
     .from("product_questions")
     .select(`id, question, "waRetryCount",
       product:products!product_questions_productId_fkey(name, slug),

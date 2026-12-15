@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { notifyCancelRequested, notifyAdminCancelRequest } from "@/lib/whatsapp/notify";
+import { notifyCancelRequested } from "@/lib/notify";
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
@@ -29,17 +29,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "İptal talebi oluşturulamadı" }, { status: 500 });
   }
 
-  // Müşteriye bildirim
-  const [{ data: profile }, { data: address }] = await Promise.all([
-    adminClient.from("profiles").select('phone, "fullName"').eq("id", user.id).single(),
-    adminClient.from("addresses").select("phone").eq("id", order.addressId).single(),
-  ]);
-
-  const phone = profile?.phone || address?.phone;
-  const orderNo = id.slice(0, 8).toUpperCase();
-
-  if (phone) notifyCancelRequested({ phone, orderNo });
-  notifyAdminCancelRequest({ orderNo, customerName: profile?.fullName ?? "Müşteri" });
+  notifyCancelRequested({ orderId: id, userId: user.id, addressId: order.addressId ?? null })
+    .catch((e) => console.error("[orders/cancel] bildirim:", e));
 
   return NextResponse.json({ ok: true });
 }
