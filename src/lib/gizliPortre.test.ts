@@ -53,3 +53,12 @@ describe("buildGizliPortreProduct", () => {
     expect(product.order_note).toMatch(/onayladığınızda baskıya/);
   });
 });
+
+describe("GIZLI_PORTRE_LOOKS", () => {
+  it("her stilin kendine özgü açılış cümlesi var", async () => {
+    const { GIZLI_PORTRE_LOOKS } = await import("./gizliPortre");
+    const descs = GIZLI_PORTRE_STYLES.map((s) => buildGizliPortreProduct(s).product.description);
+    expect(GIZLI_PORTRE_STYLES.every((s) => GIZLI_PORTRE_LOOKS[s.slug])).toBe(true);
+    expect(new Set(descs.map((d) => d.split("\n")[0])).size).toBe(GIZLI_PORTRE_STYLES.length);
+  });
+});
