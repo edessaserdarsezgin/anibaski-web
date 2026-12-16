@@ -132,13 +132,11 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
             <button onClick={applyBulk} disabled={applying} className="px-4 py-1.5 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-sm font-semibold rounded-full transition-colors">
               {applying ? "Uygulanıyor…" : "Uygula"}
             </button>
-            {/* Navlungo: önce alıcı adresleri yüklenir, gönderide alıcı kayıtlı adreslerden seçilir */}
-            {(["addresses", "posts"] as const).map((k) => (
-              <button key={k} onClick={() => navlungo.run(k, { ids: [...selected] })} disabled={navlungo.exporting !== null}
-                className="px-3 py-1.5 border border-primary text-primary hover:bg-primary/10 disabled:opacity-60 text-sm font-semibold rounded-full transition-colors whitespace-nowrap">
-                {navlungo.exporting === k ? "Hazırlanıyor…" : k === "addresses" ? "Navlungo adres" : "Navlungo gönderi"}
-              </button>
-            ))}
+            {/* Navlungo toplu gönderi şablonu — alıcı adresi satırın içinde, adres defterine ayrıca yükleme gerekmez */}
+            <button onClick={() => navlungo.run("posts", { ids: [...selected] })} disabled={navlungo.exporting !== null}
+              className="px-3 py-1.5 border border-primary text-primary hover:bg-primary/10 disabled:opacity-60 text-sm font-semibold rounded-full transition-colors whitespace-nowrap">
+              {navlungo.exporting ? "Hazırlanıyor…" : "Navlungo Excel"}
+            </button>
             <button onClick={() => setSelected(new Set())} className="text-xs text-text-light hover:text-text font-semibold">Temizle</button>
           </div>
         </div>
