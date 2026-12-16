@@ -4,6 +4,7 @@ import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import UserEditForm from "./UserEditForm";
+import { contactPhone, displayPhone } from "@/lib/phone";
 import CreditManager from "./CreditManager";
 
 export const metadata = { title: "Üye Detay | Admin", robots: { index: false, follow: false } };
@@ -115,7 +116,7 @@ export default async function AdminUyeDetayPage({ params }: Props) {
                     <span className="text-xs text-text-light">{a.city}</span>
                   </div>
                   <p className="text-sm text-text">{a.fullName}</p>
-                  <p className="text-xs text-text-light mt-0.5">{a.phone}</p>
+                  <p className="text-xs text-text-light mt-0.5">{displayPhone(contactPhone(a.phone, profile?.phone))}</p>
                   <p className="text-xs text-text-light mt-1">{a.address}</p>
                   <p className="text-xs text-text-light">{a.district}, {a.city} {a.zip}</p>
                 </div>

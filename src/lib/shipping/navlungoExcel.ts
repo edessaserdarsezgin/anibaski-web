@@ -33,19 +33,6 @@ export const NAVLUNGO_COD_CASH = 1;
 export type Cell = string | number | null;
 export type NavlungoRow = { ref: string; cells: Cell[]; warnings: string[] };
 
-const isMobile = (raw: string | null | undefined) => /^5\d{9}$/.test(normalizePhone(raw));
-
-/**
- * Kargoda kullanılacak telefon. Önce adresteki (teslim alacak kişinin) numarası; o cep değilse
- * (adres formu sabit hattı kabul ediyor) üyenin profilindeki cep numarası. İkisi de cep değilse
- * adresteki döner, satır uyarıyla işaretlenir.
- */
-export function recipientPhone(addressPhone: string | null | undefined, profilePhone: string | null | undefined): string {
-  if (isMobile(addressPhone)) return addressPhone ?? "";
-  if (isMobile(profilePhone)) return profilePhone ?? "";
-  return addressPhone ?? "";
-}
-
 export function orderRef(id: string): string {
   return id.replace(/-/g, "").slice(0, 8).toUpperCase();
 }

@@ -6,6 +6,7 @@ import CaymaHakkiDoc from "./CaymaHakkiDoc";
 import OnBilgilendirmeDoc from "./OnBilgilendirmeDoc";
 import MesafeliSatisDoc from "./MesafeliSatisDoc";
 import type { LegalDocProps, LegalDocBuyer, LegalDocItem } from "./types";
+import { contactPhone } from "@/lib/phone";
 import type { CompanyInfo } from "@/lib/company";
 
 type OrderAddress = {
@@ -51,7 +52,7 @@ export default function LegalAccordion({ order, buyer, seller }: Props) {
   const legalBuyer: LegalDocBuyer = {
     fullName: buyer?.fullName || order.address.fullName,
     email: buyer?.email ?? "",
-    phone: order.address.phone,
+    phone: contactPhone(order.address.phone, buyer?.phone),
     address: order.address.address,
     district: order.address.district,
     city: order.address.city,

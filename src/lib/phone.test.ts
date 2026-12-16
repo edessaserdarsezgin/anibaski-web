@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toStoredPhone, displayPhone, normalizePhone } from "./phone";
+import { toStoredPhone, displayPhone, normalizePhone, contactPhone, isMobilePhone } from "./phone";
 
 describe("toStoredPhone", () => {
   it.each([
@@ -30,4 +30,21 @@ describe("toStoredPhone", () => {
 describe("displayPhone", () => {
   it("biçimler", () => expect(displayPhone("+905301234567")).toBe("0530 123 45 67"));
   it("tanınmayanı olduğu gibi bırakır", () => expect(displayPhone("123")).toBe("123"));
+});
+
+describe("iletişim telefonu (adres → profil)", () => {
+  it("adresteki cep öncelikli (teslim alan kişi)", () => {
+    expect(contactPhone("0533 111 22 33", "05301234567")).toBe("0533 111 22 33");
+  });
+  it("adreste sabit hat varsa profildeki cep", () => {
+    expect(contactPhone("03123168189", "05421234567")).toBe("05421234567");
+  });
+  it("ikisi de cep değilse adresteki, o da yoksa profildeki", () => {
+    expect(contactPhone("03123168189", null)).toBe("03123168189");
+    expect(contactPhone(null, "03121112233")).toBe("03121112233");
+  });
+  it("cep tanıma", () => {
+    expect(isMobilePhone("+90 542 123 45 67")).toBe(true);
+    expect(isMobilePhone("0312 316 81 89")).toBe(false);
+  });
 });

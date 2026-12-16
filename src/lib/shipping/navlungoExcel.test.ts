@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
-import { buildNavlungoAddressXlsx, buildNavlungoXlsx, navlungoAddressRow, navlungoRow, NAVLUNGO_HEADERS, trTitle, recipientPhone } from "./navlungoExcel";
+import { buildNavlungoAddressXlsx, buildNavlungoXlsx, navlungoAddressRow, navlungoRow, NAVLUNGO_HEADERS, trTitle } from "./navlungoExcel";
 
 const dims = { length_cm: 20, width_cm: 15, height_cm: 3, weight_kg: 0.3 };
 const base = {
@@ -75,14 +75,3 @@ describe("Navlungo adres satırı", () => {
   });
 });
 
-describe("kargo telefonu", () => {
-  it("adresteki cep öncelikli (teslim alan kişi)", () => {
-    expect(recipientPhone("0533 111 22 33", "05301234567")).toBe("0533 111 22 33");
-  });
-  it("adreste sabit hat varsa profildeki cep kullanılır", () => {
-    expect(recipientPhone("03123168189", "05421234567")).toBe("05421234567");
-  });
-  it("ikisi de cep değilse adresteki kalır (satır uyarı verir)", () => {
-    expect(recipientPhone("03123168189", null)).toBe("03123168189");
-  });
-});

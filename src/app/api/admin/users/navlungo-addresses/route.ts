@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { addressKey, buildNavlungoAddressXlsx, navlungoAddressRow, recipientPhone, type Cell } from "@/lib/shipping/navlungoExcel";
+import { contactPhone } from "@/lib/phone";
+import { addressKey, buildNavlungoAddressXlsx, navlungoAddressRow, type Cell } from "@/lib/shipping/navlungoExcel";
 
 type AddrRow = { userId: string; fullName: string | null; phone: string | null; address: string | null; city: string | null; district: string | null; city_code: string | null };
 
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   const seen = new Set<string>();
   for (const a of (addresses ?? []) as AddrRow[]) {
     const input = {
-      fullName: a.fullName ?? "", phone: recipientPhone(a.phone, profile.get(a.userId)?.phone), address: a.address ?? "",
+      fullName: a.fullName ?? "", phone: contactPhone(a.phone, profile.get(a.userId)?.phone), address: a.address ?? "",
       city: a.city ?? "", district: a.district ?? "", city_code: a.city_code,
     };
     const key = addressKey(input);

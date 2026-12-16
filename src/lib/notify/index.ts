@@ -9,6 +9,7 @@ import { orderConfirmationEmail, statusEmail, cancelEmail, adminCancelRequestEma
 import { sendOrderNotification } from "@/lib/email/orderNotification";
 import { sendReviewNotification } from "@/lib/email/reviewNotification";
 import { sendQuestionNotification } from "@/lib/email/questionNotification";
+import { contactPhone, isMobilePhone } from "@/lib/phone";
 import * as wa from "@/lib/whatsapp/notify";
 
 const log = (where: string) => (e: unknown) => console.error(`[notify:${where}]`, e);
@@ -41,7 +42,8 @@ export async function notifyOrderPlaced(orderId: string): Promise<void> {
     // Yalnız DOĞRULANMIŞ kendi telefonu (+ isterse teslim alan kişi) — yanlış numaraya gitmesin
     const phones = new Set<string>();
     if (o.customer.phone && o.customer.phoneVerified) phones.add(o.customer.phone);
-    if (o.customer.notifyDeliveryContact && o.address?.phone) phones.add(o.address.phone);
+    // Teslim alan kişiye yalnız cep numarası varsa (sabit hatta WhatsApp gitmez)
+    if (o.customer.notifyDeliveryContact && isMobilePhone(o.address?.phone)) phones.add(o.address!.phone);
     phones.forEach((phone) => wa.notifyOrderCreated({
       phone, orderNo: o.orderNo, subtotal: o.subtotal, shippingFee: o.shippingFee, codFee: o.codFee,
       total: o.total, items: waItemsText(o), discountCode: o.discountCode, discountAmount: o.discountAmount, orderNote: o.orderNote,
@@ -54,7 +56,9 @@ export async function notifyOrderPlaced(orderId: string): Promise<void> {
       customerName: o.customer.fullName,
       items: o.items.map((it) => ({ productName: it.variants ? `${it.productName} (${it.variants})` : it.productName, quantity: it.quantity, unitPrice: it.unitPrice, uploadedImages: it.uploadedImages })),
       subtotal: o.subtotal, shippingFee: o.shippingFee, codFee: o.codFee, total: o.total,
-      shippingAddress: o.address ?? { fullName: "", phone: "", address: "", district: "", city: "" },
+      shippingAddress: o.address
+        ? { ...o.address, phone: contactPhone(o.address.phone, o.customer.phone) }
+        : { fullName: "", phone: "", address: "", district: "", city: "" },
       discountCode: o.discountCode, discountAmount: o.discountAmount, orderNote: o.orderNote,
     }).catch(log("admin-order-email")));
   }

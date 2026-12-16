@@ -11,6 +11,7 @@ import OnBilgilendirmeDoc from "@/components/legal/OnBilgilendirmeDoc";
 import MesafeliSatisDoc from "@/components/legal/MesafeliSatisDoc";
 import type { LegalDocBuyer, LegalDocItem } from "@/components/legal/types";
 import type { CompanyInfo } from "@/lib/company";
+import { contactPhone } from "@/lib/phone";
 import { cartPromoAmount, isDateValid, type Promotion } from "@/lib/promotionsCalc";
 
 type Address = {
@@ -111,7 +112,7 @@ function AddressPicker({
   );
 }
 
-export default function CheckoutClient({ initialAddresses, shippingFee: SHIPPING_FEE, freeShippingThreshold: FREE_SHIPPING_THRESHOLD, codFee: COD_FEE, userEmail, userFullName, seller, paymentFailed = false }: { initialAddresses: Address[]; shippingFee: number; freeShippingThreshold: number; codFee: number; userEmail: string; userFullName: string; seller: CompanyInfo; paymentFailed?: boolean }) {
+export default function CheckoutClient({ initialAddresses, shippingFee: SHIPPING_FEE, freeShippingThreshold: FREE_SHIPPING_THRESHOLD, codFee: COD_FEE, userEmail, userFullName, userPhone, seller, paymentFailed = false }: { initialAddresses: Address[]; shippingFee: number; freeShippingThreshold: number; codFee: number; userEmail: string; userFullName: string; userPhone: string; seller: CompanyInfo; paymentFailed?: boolean }) {
   const router = useRouter();
   const { items, total, clearCart } = useCart();
 
@@ -225,7 +226,7 @@ export default function CheckoutClient({ initialAddresses, shippingFee: SHIPPING
   const legalBuyer: LegalDocBuyer | null = shippingAddress ? {
     fullName: userFullName || shippingAddress.fullName,
     email: userEmail,
-    phone: shippingAddress.phone,
+    phone: contactPhone(shippingAddress.phone, userPhone),
     address: shippingAddress.address,
     district: shippingAddress.district,
     city: shippingAddress.city,

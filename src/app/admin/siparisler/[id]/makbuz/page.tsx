@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { signUploadedImages } from "@/lib/uploads";
 import { type DocSectionKey } from "@/lib/documents";
 import { getMakbuzConfig } from "@/lib/documents.server";
+import { contactPhone, displayPhone } from "@/lib/phone";
 import MakbuzActions from "./MakbuzActions";
 
 export const metadata = { title: "İş Makbuzu | Admin" };
@@ -81,7 +82,7 @@ export default async function MakbuzPage({ params }: Props) {
         </div>
         <div className="border border-black/20 rounded p-3">
           <p className="text-black/50 text-xs mb-1">Teslim Adresi</p>
-          <p className="font-semibold">{address?.fullName ?? "—"}{address?.phone ? ` · ${address.phone}` : ""}</p>
+          <p className="font-semibold">{address?.fullName ?? "—"}{address && contactPhone(address.phone, buyer?.phone) ? ` · ${displayPhone(contactPhone(address.phone, buyer?.phone))}` : ""}</p>
           {address && <p className="text-xs">{address.address}, {address.district} / {address.city} {address.zip ?? ""}</p>}
         </div>
       </div>

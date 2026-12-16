@@ -40,3 +40,19 @@ export function waLink(num: string, text?: string): string {
   const intl = d.startsWith("90") ? d : d.startsWith("0") ? "9" + d : "90" + d;
   return `https://wa.me/${intl}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
+
+/** Cep numarası mı (5xx ile başlayan 10 hane)? */
+export function isMobilePhone(raw: string | null | undefined): boolean {
+  return /^5\d{9}$/.test(normalizePhone(raw));
+}
+
+/**
+ * Siparişte gösterilecek/kullanılacak iletişim telefonu. Önce adresteki numara (teslim alacak
+ * kişi); o cep değilse (adres formu sabit hattı kabul ediyor) üyenin profilindeki cep (profilde
+ * cep zorunlu). İkisi de cep değilse adresteki, o da yoksa profildeki döner.
+ */
+export function contactPhone(addressPhone: string | null | undefined, profilePhone: string | null | undefined): string {
+  if (isMobilePhone(addressPhone)) return addressPhone ?? "";
+  if (isMobilePhone(profilePhone)) return profilePhone ?? "";
+  return addressPhone || profilePhone || "";
+}

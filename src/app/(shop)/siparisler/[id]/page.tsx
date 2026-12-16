@@ -13,6 +13,7 @@ import ReprintButton from "./ReprintButton";
 import RefundPanel from "./RefundPanel";
 import type { RefundRecord } from "@/lib/refund";
 import { syncRefundDetails } from "@/lib/orders/refund";
+import { contactPhone, displayPhone } from "@/lib/phone";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> };
 
@@ -419,7 +420,7 @@ export default async function SiparisDetayPage({ params, searchParams }: Props) 
             <h2 className="font-serif text-lg text-text mb-3">Teslimat Adresi</h2>
             <div className="text-sm flex flex-col gap-1">
               <p className="font-semibold text-text">{order.address?.fullName}</p>
-              <p className="text-text-light">{order.address?.phone}</p>
+              <p className="text-text-light">{displayPhone(contactPhone(order.address?.phone, buyerProfile?.phone))}</p>
               <p className="text-text-light mt-1">{order.address?.address}</p>
               <p className="text-text-light">
                 {order.address?.district}, {order.address?.city}

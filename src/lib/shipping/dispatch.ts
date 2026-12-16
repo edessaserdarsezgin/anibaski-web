@@ -11,6 +11,7 @@ import type { Shipment } from "./carrier/types";
 import { isKnownCarrier, trackingUrl, carrierName } from "./carrier/registry";
 import { CarrierError } from "./carrier/provider";
 import type { CarrierProvider } from "./carrier/provider";
+import { contactPhone } from "@/lib/phone";
 import { buildShipmentRequest } from "./carrier/request";
 
 export type EmailPayload = {
@@ -159,7 +160,7 @@ export async function dispatchOrder(
 
   const { data: order } = await deps.supabase
     .from("orders")
-    .select('id, total, "paymentMethod", "addressId", shipment_id, manual_desi')
+    .select('id, total, "paymentMethod", "addressId", "userId", shipment_id, manual_desi')
     .eq("id", orderId)
     .single();
 
@@ -168,11 +169,10 @@ export async function dispatchOrder(
     throw new CarrierError("VALIDATION", "Bu sipariş için zaten bir gönderi oluşturulmuş");
   }
 
-  const { data: address } = await deps.supabase
-    .from("addresses")
-    .select('"fullName", phone, address, city, district, city_code')
-    .eq("id", String(order.addressId))
-    .single();
+  const [{ data: address }, { data: profile }] = await Promise.all([
+    deps.supabase.from("addresses").select('"fullName", phone, address, city, district, city_code').eq("id", String(order.addressId)).single(),
+    deps.supabase.from("profiles").select("phone").eq("id", String(order.userId)).single(),
+  ]);
 
   if (!address) throw new CarrierError("VALIDATION", "Teslimat adresi bulunamadı");
 
@@ -204,7 +204,7 @@ export async function dispatchOrder(
     },
     address: {
       fullName: String(address.fullName ?? ""),
-      phone: String(address.phone ?? ""),
+      phone: contactPhone(address.phone as string | null, profile?.phone as string | null),
       address: String(address.address ?? ""),
       city: String(address.city ?? ""),
       district: String(address.district ?? ""),

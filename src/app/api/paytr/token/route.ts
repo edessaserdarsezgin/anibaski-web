@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { contactPhone } from "@/lib/phone";
 import crypto from "crypto";
 
 const PAYTR_TOKEN_URL = "https://www.paytr.com/odeme/api/get-token";
@@ -23,11 +24,10 @@ export async function POST(req: NextRequest) {
 
   if (!order) return NextResponse.json({ error: "Sipariş bulunamadı" }, { status: 404 });
 
-  const { data: address } = await adminClient
-    .from("addresses")
-    .select("fullName, phone, address, city, district")
-    .eq("id", order.addressId)
-    .single();
+  const [{ data: address }, { data: profile }] = await Promise.all([
+    adminClient.from("addresses").select("fullName, phone, address, city, district").eq("id", order.addressId).single(),
+    adminClient.from("profiles").select("phone").eq("id", user.id).single(),
+  ]);
 
   const { data: orderItems } = await adminClient
     .from("order_items")
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
     max_installment:  maxInstallment,
     user_name:        address?.fullName ?? user.email!,
     user_address:     address ? `${address.address}, ${address.district}, ${address.city}` : "",
-    user_phone:       address?.phone ?? "",
+    user_phone:       contactPhone(address?.phone, profile?.phone),
     // PayTR iframe'i bu URL'lere İFRAME İÇİNDE döner. Korumalı sayfaya doğrudan
     // dönersek SameSite=Lax oturum cookie'si iframe navigasyonunda gitmez → login ekranı.
     // Bu yüzden public /odeme/sonuc'a döneriz; o da top-level navigasyonla (cookie gider) hedefe çıkar.

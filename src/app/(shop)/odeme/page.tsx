@@ -34,6 +34,7 @@ export default async function OdemePage({ searchParams }: { searchParams: Promis
     codFee={shippingSettings.codFee}
     userEmail={user.email ?? ""}
     userFullName={(profile as { fullName?: string | null })?.fullName ?? ""}
+    userPhone={profile.phone}
     seller={sellerForContracts(company)}
     paymentFailed={paymentFailed}
   />;
