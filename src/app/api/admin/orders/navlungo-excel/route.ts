@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
-  addressKey, buildNavlungoAddressXlsx, buildNavlungoXlsx, navlungoAddressRow, navlungoRow, orderRef, type Cell,
+  addressKey, buildNavlungoAddressXlsx, recipientPhone, buildNavlungoXlsx, navlungoAddressRow, navlungoRow, orderRef, type Cell,
 } from "@/lib/shipping/navlungoExcel";
 
 type ItemRow = { orderId: string; quantity: number; product: { name: string; length_cm: number | null; width_cm: number | null; height_cm: number | null; weight_kg: number | null } | null };
 type OrderRow = {
   id: string; total: number | string; manual_desi: number | string | null; paymentMethod: string; paymentStatus: string | null; status: string;
   address: { fullName: string | null; phone: string | null; address: string | null; city: string | null; district: string | null; city_code: string | null } | null;
-  buyer: { email: string | null } | null;
+  buyer: { email: string | null; phone: string | null } | null;
 };
 
 // Seçili siparişler → Navlungo Excel'i.
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const db = createAdminClient();
   const { data: orders } = await db
     .from("orders")
-    .select(`id, total, manual_desi, "paymentMethod", "paymentStatus", status, "createdAt", address:addresses!orders_addressId_fkey("fullName", phone, address, city, district, city_code), buyer:profiles!orders_userId_fkey(email)`)
+    .select(`id, total, manual_desi, "paymentMethod", "paymentStatus", status, "createdAt", address:addresses!orders_addressId_fkey("fullName", phone, address, city, district, city_code), buyer:profiles!orders_userId_fkey(email, phone)`)
     .in("id", ids)
     .order("createdAt", { ascending: true });
 
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   const rows: Cell[][] = [];
   const warnings: { ref: string; messages: string[] }[] = [];
   const addr = (o: (typeof eligible)[number]) => ({
-    fullName: o.address.fullName ?? "", phone: o.address.phone ?? "", address: o.address.address ?? "",
+    fullName: o.address.fullName ?? "", phone: recipientPhone(o.address.phone, o.buyer?.phone), address: o.address.address ?? "",
     city: o.address.city ?? "", district: o.address.district ?? "", city_code: o.address.city_code,
   });
 
