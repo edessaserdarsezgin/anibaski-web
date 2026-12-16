@@ -10,6 +10,8 @@ import { carrierName, isKnownCarrier } from "@/lib/shipping/carrier/registry";
 import LegalAccordion from "@/components/legal/LegalAccordion";
 import CancelRequestButton from "./CancelRequestButton";
 import ReprintButton from "./ReprintButton";
+import RefundPanel from "./RefundPanel";
+import type { RefundRecord } from "@/lib/refund";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> };
 
@@ -66,7 +68,16 @@ export default async function SiparisDetayPage({ params, searchParams }: Props) 
     .select("email, fullName, phone")
     .eq("id", order.userId)
     .single();
-  const [company, shippingInfo] = await Promise.all([getCompanyInfo(), getDeliveryDisplaySettings()]);
+  const isCardPaid = order.paymentMethod === "credit_card" && order.paymentStatus === "paid";
+  const [company, shippingInfo, refundsRes] = await Promise.all([
+    getCompanyInfo(),
+    getDeliveryDisplaySettings(),
+    isAdmin && isCardPaid
+      ? adminClient.from("order_refunds").select("id, amount, reason, status, error_message, created_at, resolved_at").eq("order_id", order.id).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+  ]);
+  const refunds = ((refundsRes.data ?? []) as RefundRecord[]).map((r) => ({ ...r, amount: Number(r.amount) }));
+  const refundedAmount = Number(order.refunded_amount ?? 0);
   // Kredi kartıyla oluşturulmuş ama ödeme tamamlanmamış siparişleri gizle
   if (!isAdmin && order.paymentMethod === "credit_card" && order.paymentStatus === "pending") notFound();
 
@@ -374,6 +385,12 @@ export default async function SiparisDetayPage({ params, searchParams }: Props) 
                 <span>Toplam</span>
                 <span className="text-primary">{Number(order.total).toLocaleString("tr-TR")} ₺</span>
               </div>
+              {refundedAmount > 0 && (
+                <div className="flex justify-between text-green-700">
+                  <span>{refundedAmount >= Number(order.total) ? "İade edildi" : "Kısmi iade"}</span>
+                  <span>−{refundedAmount.toLocaleString("tr-TR")} ₺</span>
+                </div>
+              )}
             </div>
             <div className="mt-4 pt-3 border-t border-border">
               <p className="text-xs text-text-light">Ödeme yöntemi</p>
@@ -382,6 +399,17 @@ export default async function SiparisDetayPage({ params, searchParams }: Props) 
               </p>
             </div>
           </div>
+
+          {isAdmin && isCardPaid && (
+            <RefundPanel
+              orderId={order.id}
+              total={Number(order.total)}
+              refunded={refundedAmount}
+              shippingFee={Number(order.shippingFee)}
+              cancelled={isCancelled}
+              refunds={refunds}
+            />
+          )}
 
           {/* Teslimat adresi */}
           <div className="bg-white rounded-2xl border border-border p-5">

@@ -90,3 +90,17 @@ export function adminCancelRequestEmail(p: { orderId: string; orderNo: string; c
     }),
   };
 }
+
+/** Müşteriye: kartına iade yapıldı (tam ya da kısmi). */
+export function refundEmail(p: { orderId: string; orderNo: string; name: string | null; amount: number; full: boolean }) {
+  const what = p.full ? "Siparişinizin ödemesi" : "Siparişinizin ödemesinin bir kısmı";
+  return {
+    subject: `Ücret iadeniz yapıldı — #${p.orderNo} | AnıBaskı`,
+    html: emailLayout({
+      heading: "Ücret iadeniz yapıldı",
+      subheading: `Sipariş #${p.orderNo}`,
+      body: `${hello(p.name)}<p style="margin:0 0 12px">${what} için <strong>${tl(p.amount)}</strong> tutarında iadeyi kartınıza gönderdik.</p><p style="margin:0">İadenin hesabınıza ya da kart ekstrenize yansıması bankanıza bağlı olarak 2–10 iş günü sürebilir. Sorunuz olursa bize yazabilirsiniz.</p>`,
+      cta: orderLink(p.orderId),
+    }),
+  };
+}

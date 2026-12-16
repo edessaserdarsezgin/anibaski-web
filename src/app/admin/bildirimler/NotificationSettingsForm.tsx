@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
-import { NOTIFY_EVENTS, type NotifyEvent, type NotificationSettings } from "@/lib/notify/events";
+import { NOTIFY_EVENTS, isEmailOnly, type NotifyEvent, type NotificationSettings } from "@/lib/notify/events";
 
 const GROUPS: { audience: "customer" | "admin"; title: string }[] = [
   { audience: "customer", title: "Müşteriye giden bildirimler" },
@@ -73,7 +73,8 @@ export default function NotificationSettingsForm({ initial, adminEmail }: { init
               {(Object.keys(NOTIFY_EVENTS) as NotifyEvent[]).filter((ev) => NOTIFY_EVENTS[ev].audience === g.audience).map((ev) => {
                 const meta = NOTIFY_EVENTS[ev];
                 const c = s.channels[ev];
-                const none = !c.email && !(s.whatsappEnabled && c.whatsapp);
+                const emailOnly = isEmailOnly(ev);
+                const none = !c.email && !(s.whatsappEnabled && c.whatsapp && !emailOnly);
                 return (
                   <tr key={ev} className="border-b border-border last:border-0">
                     <td className="px-5 md:px-6 py-3">
@@ -86,9 +87,13 @@ export default function NotificationSettingsForm({ initial, adminEmail }: { init
                         className="size-5 accent-primary" aria-label={`${meta.label}: e-posta`} />
                     </td>
                     <td className="px-5 md:px-6 py-3 text-center">
-                      <input type="checkbox" checked={c.whatsapp} onChange={() => toggle(ev, "whatsapp")}
-                        disabled={!s.whatsappEnabled}
-                        className="size-5 accent-primary disabled:opacity-40" aria-label={`${meta.label}: WhatsApp`} />
+                      {emailOnly ? (
+                        <span className="text-xs text-text-light">Yok</span>
+                      ) : (
+                        <input type="checkbox" checked={c.whatsapp} onChange={() => toggle(ev, "whatsapp")}
+                          disabled={!s.whatsappEnabled}
+                          className="size-5 accent-primary disabled:opacity-40" aria-label={`${meta.label}: WhatsApp`} />
+                      )}
                     </td>
                   </tr>
                 );

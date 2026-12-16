@@ -12,6 +12,15 @@ type Props = { searchParams: Promise<{ status?: string; from?: string; to?: stri
 
 const VALID_STATUS = ["PENDING", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED", "CANCEL_REQUESTED"];
 
+// Kartla ödenmiş siparişin iade durumu (liste rozeti): iade edildi / kısmi / iptal edildi ama iade yok
+function refundState(o: { status: string; total: unknown; paymentMethod: string | null; paymentStatus: string | null; refunded_amount?: unknown }): AdminOrder["refund"] {
+  if (o.paymentMethod !== "credit_card" || o.paymentStatus !== "paid") return null;
+  const refunded = Number(o.refunded_amount ?? 0);
+  if (refunded >= Number(o.total) && refunded > 0) return { kind: "full", amount: refunded };
+  if (refunded > 0) return { kind: "partial", amount: refunded };
+  return o.status === "CANCELLED" ? { kind: "missing", amount: 0 } : null;
+}
+
 export default async function AdminSiparislerPage({ searchParams }: Props) {
   noStore();
   const { status, from, to, q, sf } = await searchParams;
@@ -19,7 +28,7 @@ export default async function AdminSiparislerPage({ searchParams }: Props) {
   const supabase = createAdminClient();
   const { data: allOrders } = await supabase
     .from("orders")
-    .select(`id, type, status, total, createdAt, "trackingCode", carrier, "adminNote", "photosPurgedAt", "paymentMethod", "paymentStatus", items:order_items(id, quantity, variantSelections, product:products(name, length_cm, width_cm, height_cm, weight_kg)), address:addresses!orders_addressId_fkey(fullName, city), buyer:profiles!orders_userId_fkey(fullName, email)`)
+    .select(`id, type, status, total, createdAt, "trackingCode", carrier, "adminNote", "photosPurgedAt", "paymentMethod", "paymentStatus", refunded_amount, items:order_items(id, quantity, variantSelections, product:products(name, length_cm, width_cm, height_cm, weight_kg)), address:addresses!orders_addressId_fkey(fullName, city), buyer:profiles!orders_userId_fkey(fullName, email)`)
     .order("createdAt", { ascending: false });
 
   // Tamamlanmamış kredi kartı siparişleri admin listesinde de gizlensin
@@ -70,6 +79,7 @@ export default async function AdminSiparislerPage({ searchParams }: Props) {
     carrier: (o as { carrier: string | null }).carrier,
     adminNote: (o as { adminNote: string | null }).adminNote,
     photosPurgedAt: (o as { photosPurgedAt: string | null }).photosPurgedAt,
+    refund: refundState(o),
     items: (o.items ?? []).map(it => ({
       id: it.id,
       quantity: it.quantity,

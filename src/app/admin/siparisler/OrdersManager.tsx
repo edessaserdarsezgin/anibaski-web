@@ -23,6 +23,7 @@ export type AdminOrder = {
   carrier: string | null;
   adminNote: string | null;
   photosPurgedAt: string | null;
+  refund: { kind: "full" | "partial" | "missing"; amount: number } | null;
   items: { id: string; quantity: number; variantSelections: Record<string, { label: string }> | null; product: { name: string } | null }[];
   desi: OrderDesiResult;
   address: { fullName: string; city: string } | null;
@@ -46,6 +47,16 @@ function buyerInfo(order: AdminOrder) {
   const sameRecipient = !!order.buyer?.fullName && !!order.address?.fullName &&
     order.buyer.fullName.trim().toLowerCase() === order.address.fullName.trim().toLowerCase();
   return { buyerName, recipientName, sameRecipient };
+}
+
+function RefundBadge({ refund }: { refund: AdminOrder["refund"] }) {
+  if (!refund) return null;
+  const v = {
+    full: { cls: "bg-green-50 text-green-700 border-green-200", text: "İade edildi" },
+    partial: { cls: "bg-green-50 text-green-700 border-green-200", text: `Kısmi iade ${money(refund.amount)}` },
+    missing: { cls: "bg-amber-50 text-amber-800 border-amber-200", text: "Ücret iade edilmedi" },
+  }[refund.kind];
+  return <span className={`inline-block mt-1 px-1.5 py-0.5 rounded border text-xs font-semibold ${v.cls}`}>{v.text}</span>;
 }
 
 function variantText(item: AdminOrder["items"][number]) {
@@ -135,6 +146,7 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
                     <p className="font-mono text-xs text-text-light">#{order.id.slice(0, 8).toUpperCase()}</p>
                     <p className="text-xs text-text-light mt-0.5">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</p>
                     {isReprint && <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-accent/40 text-text">Yeniden Baskı</span>}
+                    <RefundBadge refund={order.refund} />
                   </div>
                 </div>
                 <p className="font-semibold text-primary tabular-nums">{money(order.total)}</p>
@@ -214,6 +226,7 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
                         <p className="font-mono text-text-light text-xs">#{order.id.slice(0, 8).toUpperCase()}</p>
                         <p className="text-xs text-text-light mt-0.5">{new Date(order.createdAt).toLocaleDateString("tr-TR")}</p>
                         {order.type === "reprint" && <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-accent/40 text-text">Yeniden Baskı</span>}
+                        <div><RefundBadge refund={order.refund} /></div>
                       </td>
                       <td className="px-4 py-4 text-text-light">
                         <p className="text-text font-semibold text-xs">{buyerName}</p>

@@ -7,6 +7,7 @@ export const NOTIFY_EVENTS = {
   cancel_requested: { audience: "customer", label: "İptal talebi alındı", hint: "Müşteri iptal istediğinde" },
   cancel_result: { audience: "customer", label: "İptal talebi sonuçlandı", hint: "Onaylandı ya da reddedildi" },
   abandoned_cart: { audience: "customer", label: "Sepet hatırlatması", hint: "Yalnızca pazarlama izni verenlere" },
+  refund_done: { audience: "customer", label: "Ücret iade edildi", hint: "İade tutarı; yalnız e-posta", emailOnly: true },
   // Yöneticiye
   admin_new_order: { audience: "admin", label: "Yeni sipariş", hint: "Ürünler, fotoğraflar ve adres" },
   admin_cancel_request: { audience: "admin", label: "İptal talebi", hint: "Müşteri iptal istediğinde" },
@@ -15,6 +16,11 @@ export const NOTIFY_EVENTS = {
 } as const;
 
 export type NotifyEvent = keyof typeof NOTIFY_EVENTS;
+
+/** WhatsApp şablonu olmayan olaylar (n8n akışına dokunmadan yalnız e-posta). */
+export function isEmailOnly(event: NotifyEvent): boolean {
+  return "emailOnly" in NOTIFY_EVENTS[event];
+}
 export type Channels = { email: boolean; whatsapp: boolean };
 export type NotificationSettings = { whatsappEnabled: boolean; channels: Record<NotifyEvent, Channels> };
 
@@ -26,6 +32,7 @@ export const DEFAULT_CHANNELS: Record<NotifyEvent, Channels> = {
   cancel_requested: { email: true, whatsapp: true },
   cancel_result: { email: true, whatsapp: true },
   abandoned_cart: { email: true, whatsapp: true },
+  refund_done: { email: true, whatsapp: false },
   admin_new_order: { email: true, whatsapp: false },
   admin_cancel_request: { email: true, whatsapp: true },
   admin_new_review: { email: true, whatsapp: true },
@@ -49,6 +56,6 @@ export function normalizeSettings(raw: { whatsapp_enabled?: boolean | null; chan
 /** Bir olay için gerçekten kullanılacak kanallar (ana şalter dahil). */
 export function channelsFor(settings: NotificationSettings, event: NotifyEvent): Channels {
   const c = settings.channels[event];
-  return { email: c.email, whatsapp: settings.whatsappEnabled && c.whatsapp };
+  return { email: c.email, whatsapp: settings.whatsappEnabled && c.whatsapp && !isEmailOnly(event) };
 }
 

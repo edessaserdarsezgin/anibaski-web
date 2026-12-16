@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getNotificationSettings, channelsFor, type NotifyEvent, type Channels } from "./settings";
 import { loadNotifyOrder, orderNoOf, type NotifyOrder } from "./orderData";
 import { sendEmail } from "@/lib/email/send";
-import { orderConfirmationEmail, statusEmail, cancelEmail, adminCancelRequestEmail, type StatusMailKey } from "@/lib/email/customerOrder";
+import { orderConfirmationEmail, statusEmail, cancelEmail, adminCancelRequestEmail, refundEmail, type StatusMailKey } from "@/lib/email/customerOrder";
 import { sendOrderNotification } from "@/lib/email/orderNotification";
 import { sendReviewNotification } from "@/lib/email/reviewNotification";
 import { sendQuestionNotification } from "@/lib/email/questionNotification";
@@ -109,6 +109,19 @@ export async function notifyCancelRequested(p: { orderId: string; userId: string
   const adminEmail = process.env.ADMIN_EMAIL;
   if (adm.email && adminEmail) jobs.push(sendEmail({ to: adminEmail, ...adminCancelRequestEmail({ orderId: p.orderId, orderNo, customerName }) }).catch(log("admin-cancel-email")));
   await Promise.all(jobs);
+}
+
+/** Ücret iade edildi (yalnız e-posta; WhatsApp şablonu yok). */
+export async function notifyRefund(p: { orderId: string; amount: number }): Promise<void> {
+  const ch = await channels("refund_done");
+  if (!ch.email) return;
+  const db = createAdminClient();
+  const { data: o } = await db.from("orders").select(`"userId", "addressId", total, refunded_amount`).eq("id", p.orderId).single();
+  if (!o) return;
+  const c = await customerContact(o.userId as string, (o.addressId as string | null) ?? null);
+  if (!c.email) return;
+  const full = Number(o.refunded_amount) >= Number(o.total);
+  await sendEmail({ to: c.email, ...refundEmail({ orderId: p.orderId, orderNo: orderNoOf(p.orderId), name: c.name, amount: p.amount, full }) }).catch(log("refund-email"));
 }
 
 type ReviewPayload = { id: string; productName: string; productSlug: string; customerName: string | null; rating: number; title: string | null; body: string | null };
