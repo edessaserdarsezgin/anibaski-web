@@ -89,7 +89,7 @@ export default async function SiparisTamamlandiPage({ params }: Props) {
           </div>
           {isCod && (
             <p className="anim-up-2 mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-4 py-1.5">
-              Kapıda ödeme seçtiniz — kurye geldiğinde ödeme yapabilirsiniz.
+              Kapıda ödeme seçtiniz: kurye geldiğinde nakit ödeyebilirsiniz (kartla ödeme alınmıyor).
             </p>
           )}
         </div>

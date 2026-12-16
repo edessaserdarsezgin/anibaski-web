@@ -17,7 +17,7 @@ const CATEGORIES: { id: string; title: string; noAiTitle?: string; items: Item[]
     title: "Sipariş & Ödeme",
     items: [
       { q: "Nasıl sipariş veririm?", a: <>Ürünü seçin, kişiye özelse fotoğraf(lar)ınızı yükleyin, sepete ekleyip ödemeyi tamamlayın. Yüklediğiniz fotoğraf doğrudan baskıya gider.</> },
-      { q: "Hangi ödeme yöntemleri var?", a: <>Kredi/banka kartı ile güvenli ödeme (PayTR altyapısı) ve uygun ürünlerde kapıda ödeme. Kapıda ödemede küçük bir hizmet bedeli eklenir.</> },
+      { q: "Hangi ödeme yöntemleri var?", a: <>Kredi/banka kartı ile güvenli ödeme (PayTR altyapısı) ve uygun ürünlerde kapıda ödeme. Kapıda ödeme yalnız nakittir, kartla alınmaz; küçük bir hizmet bedeli eklenir.</> },
       { q: "İndirim kuponunu nasıl kullanırım?", a: <>Sepet/ödeme adımında kupon kodunuzu girip uygulayın; indirim toplama yansır. Kuponun minimum tutar veya son kullanma koşulları olabilir.</> },
       { q: "Siparişimi nasıl takip ederim?", a: <>Üyeyseniz <Link href="/siparisler">Siparişlerim</Link>&apos;den durumu (Hazırlanıyor / Kargoda / Teslim) ve kargo takip kodunu görürsünüz; ayrıca e-posta ve WhatsApp ile bilgilendirilirsiniz.</> },
       { q: "Sipariş onayını nasıl alırım?", a: <>Ödeme onaylanınca e-posta (ve telefonu olan üyelere WhatsApp) ile sipariş özeti gönderilir.</> },

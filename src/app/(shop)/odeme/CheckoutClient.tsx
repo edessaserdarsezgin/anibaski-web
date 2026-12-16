@@ -422,7 +422,7 @@ export default function CheckoutClient({ initialAddresses, shippingFee: SHIPPING
                 {[
                   { value: "credit_card", label: "Kredi / Banka Kartı", desc: "Güvenli ödeme altyapısı ile" },
                   ...(cod.available
-                    ? [{ value: "cod", label: "Kapıda Ödeme", desc: `+${COD_FEE.toLocaleString("tr-TR")} ₺ hizmet bedeli` }]
+                    ? [{ value: "cod", label: "Kapıda Ödeme", desc: `Yalnız nakit · +${COD_FEE.toLocaleString("tr-TR")} ₺ hizmet bedeli` }]
                     : []),
                 ].map(opt => (
                   <label key={opt.value}
