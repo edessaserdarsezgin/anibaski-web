@@ -194,3 +194,18 @@ export function orderDesi(
     missingCount,
   };
 }
+
+/** Elle girilen sipariş desisinin üst sınırı (DB CHECK ile aynı). */
+export const MANUAL_DESI_MAX = 1000;
+
+/**
+ * Admin'in yazdığı desi: "1,5" / "1.5" / 2 → sayı (2 ondalık). Boş → null (elle desi kaldırılır).
+ * Geçersizse undefined.
+ */
+export function parseManualDesi(raw: unknown): number | null | undefined {
+  if (raw === null || raw === undefined || (typeof raw === "string" && raw.trim() === "")) return null;
+  const n = typeof raw === "number" ? raw : Number(String(raw).trim().replace(",", "."));
+  if (!Number.isFinite(n) || n <= 0 || n > MANUAL_DESI_MAX) return undefined;
+  if (Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) return undefined; // en çok 2 ondalık
+  return round2(n);
+}

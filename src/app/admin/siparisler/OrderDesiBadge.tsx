@@ -7,7 +7,17 @@
 
 import type { OrderDesiResult } from "@/lib/shipping/desi";
 
-export default function OrderDesiBadge({ desi }: { desi: OrderDesiResult }) {
+export default function OrderDesiBadge({ desi, manualDesi = null }: { desi: OrderDesiResult; manualDesi?: number | null }) {
+  // Elle girilen desi kargoda geçerli olandır; hesaplanan yalnız karşılaştırma için gösterilir
+  if (manualDesi != null) {
+    return (
+      <p className="text-xs mt-1 text-text">
+        <span className="font-semibold">Desi {manualDesi.toLocaleString("tr-TR")}</span> (elle girildi)
+        {desi.tariffDesi > 0 && <span className="text-text-light"> · hesaplanan {desi.desi.toLocaleString("tr-TR")}</span>}
+      </p>
+    );
+  }
+
   // Hiçbir kalemin ölçüsü yoksa sayı uydurmak yerine eksiği söyle
   if (desi.tariffDesi === 0) {
     return (

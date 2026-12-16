@@ -11,7 +11,8 @@ import { orderDesi, toDimensions, type ProductDimensionFields } from "../desi";
 import { cityNameFromCode } from "../cities";
 
 export type BuildInput = {
-  order: { id: string; total: number; paymentMethod: string };
+  /** manualDesi: admin'in elle girdiği toplam desi; doluysa ürün ölçüleri gerekmez. */
+  order: { id: string; total: number; paymentMethod: string; manualDesi?: number | null };
   address: {
     fullName: string;
     phone: string;
@@ -41,17 +42,23 @@ export function buildShipmentRequest(input: BuildInput): BuildResult {
 
   if (items.length === 0) missing.push("Siparişte kalem yok");
 
-  for (const item of items) {
-    if (!toDimensions(item.dimensions)) {
-      missing.push(`Ürün ölçüsü girilmemiş: ${item.productName}`);
+  const manualDesi = order.manualDesi != null && order.manualDesi > 0 ? order.manualDesi : null;
+  if (manualDesi == null) {
+    for (const item of items) {
+      if (!toDimensions(item.dimensions)) {
+        missing.push(`Ürün ölçüsü girilmemiş: ${item.productName}`);
+      }
     }
   }
 
   if (missing.length > 0) return { ok: false, missing };
 
-  const { desi, parcelCount } = orderDesi(
+  const computed = orderDesi(
     items.map(i => ({ dimensions: toDimensions(i.dimensions), quantity: i.quantity })),
   );
+  // Elle girilen desi önceliklidir. Koli adedi: tüm ölçüler biliniyorsa hesaplanan, değilse 1.
+  const desi = manualDesi ?? computed.desi;
+  const parcelCount = manualDesi != null && computed.missingCount > 0 ? 1 : Math.max(1, computed.parcelCount);
 
   return {
     ok: true,

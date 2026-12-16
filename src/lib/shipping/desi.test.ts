@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  volumetricDesi, billableDesi, tariffDesi, orderDesi,
+  volumetricDesi, billableDesi, tariffDesi, orderDesi, parseManualDesi,
   hasDimensions, parseDimensionsInput,
 } from "./desi";
 
@@ -143,5 +143,18 @@ describe("orderDesi — faturalanacak tarife desisi", () => {
     const r = orderDesi([{ dimensions: kanvas, quantity: 1 }]);
     expect(r.box).toBe("L");
     expect(r.tariffDesi).toBe(8);
+  });
+});
+
+describe("elle desi girişi", () => {
+  it("virgül/nokta ve sayı kabul, boş = kaldır", () => {
+    expect(parseManualDesi("2,5")).toBe(2.5);
+    expect(parseManualDesi("3.25")).toBe(3.25);
+    expect(parseManualDesi(4)).toBe(4);
+    expect(parseManualDesi("")).toBeNull();
+    expect(parseManualDesi(null)).toBeNull();
+  });
+  it("geçersiz: 0, eksi, metin, 3 ondalık, sınır üstü", () => {
+    for (const v of ["0", "-1", "abc", "1,234", "1001"]) expect(parseManualDesi(v)).toBeUndefined();
   });
 });

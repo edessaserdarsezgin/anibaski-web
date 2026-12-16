@@ -8,6 +8,7 @@ import CustomSelect from "@/components/ui/CustomSelect";
 import OrderStatusSelect from "./OrderStatusSelect";
 import OrderTrackingInput from "./OrderTrackingInput";
 import OrderDesiBadge from "./OrderDesiBadge";
+import OrderDesiInput from "./OrderDesiInput";
 import type { OrderDesiResult } from "@/lib/shipping/desi";
 import OrderNoteInput from "./OrderNoteInput";
 import DeletePhotosButton from "./DeletePhotosButton";
@@ -26,6 +27,8 @@ export type AdminOrder = {
   refund: { kind: "full" | "partial" | "missing"; amount: number } | null;
   items: { id: string; quantity: number; variantSelections: Record<string, { label: string }> | null; product: { name: string } | null }[];
   desi: OrderDesiResult;
+  /** Admin'in elle girdiği toplam desi (doluysa kargoda bu kullanılır). */
+  manualDesi: number | null;
   address: { fullName: string; city: string } | null;
   buyer: { fullName: string | null; email: string } | null;
 };
@@ -175,7 +178,7 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
           </div>
           {exportReport.warnings.length > 0 && (
             <>
-              <p className="mt-2 text-text-light">Bu siparişlerde eksik var. Yüklemeden önce Excel&apos;de tamamla (ölçü eksikse Desi boş bırakıldı):</p>
+              <p className="mt-2 text-text-light">Bu siparişlerde eksik var. Desi boşsa siparişe elle desi girip Excel&apos;i yeniden indir, diğer eksikleri Excel&apos;de tamamla:</p>
               <ul className="mt-1 flex flex-col gap-1">
                 {exportReport.warnings.map((w) => (
                   <li key={w.ref}><span className="font-mono font-semibold text-text">#{w.ref}</span> <span className="text-text-light">{w.messages.join(" · ")}</span></li>
@@ -237,7 +240,8 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
                 </summary>
                 <div className="flex flex-col gap-3 pt-2">
                   <OrderTrackingInput orderId={order.id} currentCode={order.trackingCode} currentCarrier={order.carrier} />
-                  <OrderDesiBadge desi={order.desi} />
+                  <OrderDesiBadge desi={order.desi} manualDesi={order.manualDesi} />
+                  <OrderDesiInput orderId={order.id} manualDesi={order.manualDesi} />
                   <OrderNoteInput orderId={order.id} currentNote={order.adminNote} />
                   <div className="flex items-center gap-4 flex-wrap">
                     <a href={`/admin/siparisler/${order.id}/makbuz`} target="_blank" rel="noopener noreferrer" className="text-sm text-text-light font-semibold hover:text-text">Makbuzu yazdır</a>
@@ -304,7 +308,8 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
                       </td>
                       <td className="px-4 py-4">
                         <OrderTrackingInput orderId={order.id} currentCode={order.trackingCode} currentCarrier={order.carrier} />
-                        <OrderDesiBadge desi={order.desi} />
+                        <OrderDesiBadge desi={order.desi} manualDesi={order.manualDesi} />
+                  <OrderDesiInput orderId={order.id} manualDesi={order.manualDesi} />
                       </td>
                       <td className="px-4 py-4 text-right font-semibold text-primary tabular-nums whitespace-nowrap">{money(order.total)}</td>
                       <td className="px-4 py-4 whitespace-nowrap">

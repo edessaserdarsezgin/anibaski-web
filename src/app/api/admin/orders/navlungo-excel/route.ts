@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const db = createAdminClient();
   const { data: orders } = await db
     .from("orders")
-    .select(`id, total, "paymentMethod", "paymentStatus", status, "createdAt", "userId", address:addresses!orders_addressId_fkey("fullName", phone, address, city, district, city_code), buyer:profiles!orders_userId_fkey(email)`)
+    .select(`id, total, manual_desi, "paymentMethod", "paymentStatus", status, "createdAt", "userId", address:addresses!orders_addressId_fkey("fullName", phone, address, city, district, city_code), buyer:profiles!orders_userId_fkey(email)`)
     .in("id", ids)
     .order("createdAt", { ascending: true });
   const { data: items } = await db
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   const warnings: { ref: string; messages: string[] }[] = [];
   const skipped: { ref: string; reason: string }[] = [];
   for (const o of (orders ?? []) as unknown as {
-    id: string; total: number | string; paymentMethod: string; paymentStatus: string | null; status: string;
+    id: string; total: number | string; manual_desi: number | string | null; paymentMethod: string; paymentStatus: string | null; status: string;
     address: { fullName: string | null; phone: string | null; address: string | null; city: string | null; district: string | null; city_code: string | null } | null;
     buyer: { email: string | null } | null;
   }[]) {
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     if (!o.address) { skipped.push({ ref: orderRef(o.id), reason: "teslimat adresi yok" }); continue; }
 
     const row = navlungoRow({
-      order: { id: o.id, total: Number(o.total), paymentMethod: o.paymentMethod },
+      order: { id: o.id, total: Number(o.total), paymentMethod: o.paymentMethod, manualDesi: o.manual_desi != null ? Number(o.manual_desi) : null },
       address: {
         fullName: o.address.fullName ?? "", phone: o.address.phone ?? "", address: o.address.address ?? "",
         city: o.address.city ?? "", district: o.address.district ?? "", city_code: o.address.city_code,

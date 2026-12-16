@@ -30,6 +30,14 @@ describe("Navlungo Excel satırı", () => {
     expect(r.cells[7]).toBeNull();
     expect(r.warnings.join()).toContain("Kupa");
   });
+  it("elle girilen desi ölçü eksikliğini kapatır, 1 koli", () => {
+    const r = navlungoRow({ ...base, order: { ...base.order, manualDesi: 2.5 }, items: [{ productName: "Kupa", quantity: 1, dimensions: { length_cm: null, width_cm: null, height_cm: null, weight_kg: null } }] }, null);
+    expect(r.warnings).toEqual([]);
+    expect([r.cells[7], r.cells[8]]).toEqual([2.5, 1]);
+  });
+  it("elle desi, ölçüler tamken de hesaplananın yerine geçer", () => {
+    expect(navlungoRow({ ...base, order: { ...base.order, manualDesi: 7 } }, null).cells[7]).toBe(7);
+  });
   it("sabit hat telefonu uyarı verir", () => {
     expect(navlungoRow({ ...base, address: { ...base.address, phone: "0312 123 45 67" } }, null).warnings.join()).toContain("cep");
   });

@@ -28,7 +28,7 @@ export default async function AdminSiparislerPage({ searchParams }: Props) {
   const supabase = createAdminClient();
   const { data: allOrders } = await supabase
     .from("orders")
-    .select(`id, type, status, total, createdAt, "trackingCode", carrier, "adminNote", "photosPurgedAt", "paymentMethod", "paymentStatus", refunded_amount, items:order_items(id, quantity, variantSelections, product:products(name, length_cm, width_cm, height_cm, weight_kg)), address:addresses!orders_addressId_fkey(fullName, city), buyer:profiles!orders_userId_fkey(fullName, email)`)
+    .select(`id, type, status, total, createdAt, "trackingCode", carrier, "adminNote", "photosPurgedAt", "paymentMethod", "paymentStatus", refunded_amount, manual_desi, items:order_items(id, quantity, variantSelections, product:products(name, length_cm, width_cm, height_cm, weight_kg)), address:addresses!orders_addressId_fkey(fullName, city), buyer:profiles!orders_userId_fkey(fullName, email)`)
     .order("createdAt", { ascending: false });
 
   // Tamamlanmamış kredi kartı siparişleri admin listesinde de gizlensin
@@ -78,6 +78,7 @@ export default async function AdminSiparislerPage({ searchParams }: Props) {
     trackingCode: (o as { trackingCode: string | null }).trackingCode,
     carrier: (o as { carrier: string | null }).carrier,
     adminNote: (o as { adminNote: string | null }).adminNote,
+    manualDesi: o.manual_desi != null ? Number(o.manual_desi) : null,
     photosPurgedAt: (o as { photosPurgedAt: string | null }).photosPurgedAt,
     refund: refundState(o),
     items: (o.items ?? []).map(it => ({

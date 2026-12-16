@@ -159,7 +159,7 @@ export async function dispatchOrder(
 
   const { data: order } = await deps.supabase
     .from("orders")
-    .select('id, total, "paymentMethod", "addressId", shipment_id')
+    .select('id, total, "paymentMethod", "addressId", shipment_id, manual_desi')
     .eq("id", orderId)
     .single();
 
@@ -200,6 +200,7 @@ export async function dispatchOrder(
       id: String(order.id),
       total: Number(order.total),
       paymentMethod: String(order.paymentMethod),
+      manualDesi: order.manual_desi != null ? Number(order.manual_desi) : null,
     },
     address: {
       fullName: String(address.fullName ?? ""),

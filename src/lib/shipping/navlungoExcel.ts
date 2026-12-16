@@ -2,7 +2,8 @@
 //
 // Satırı mevcut buildShipmentRequest kurar (desi, koli adedi, resmî il adı, kapıda ödeme):
 // API'ye geçildiğinde Excel ile API aynı veriyi üretir. Eksik veri sessizce doldurulmaz;
-// satır yine yazılır ama ilgili hücre boş kalır ve uyarı döner (ör. ürün ölçüsü yoksa Desi boş).
+// satır yine yazılır ama ilgili hücre boş kalır ve uyarı döner (ör. ürün ölçüsü yoksa ve
+// siparişe elle desi girilmemişse Desi boş).
 import JSZip from "jszip";
 import { buildShipmentRequest, type BuildInput } from "./carrier/request";
 import { cityNameFromCode } from "./cities";
@@ -55,7 +56,7 @@ export function navlungoRow(input: BuildInput, email: string | null): NavlungoRo
     r?.receiver.address ?? input.address.address.trim(),
     r?.receiver.cityName ?? cityNameFromCode(input.address.city_code) ?? input.address.city.trim(),
     r?.receiver.townName ?? input.address.district.trim(),
-    r ? r.parcel.desi : null, // ölçü eksikse boş: yanlış desiyle gönderi açılmasın
+    r ? r.parcel.desi : null, // ölçü eksik ve elle desi girilmemişse boş: yanlış desiyle gönderi açılmasın
     r ? r.parcel.pieceCount : null,
     NAVLUNGO_SERVICE_STANDARD,
     NAVLUNGO_CARRIER_ARAS,
