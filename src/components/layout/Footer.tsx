@@ -62,6 +62,13 @@ export default async function Footer() {
           <address className="not-italic">
             {[company.address, company.phone && displayPhone(company.phone), company.email].filter(Boolean).join(" · ")}
           </address>
+          <p>
+            {[
+              company.taxNo && `Vergi No: ${company.taxNo}`,
+              company.kepAddress && `KEP: ${company.kepAddress}`,
+              company.etbisNo && `ETBİS Kayıt No: ${company.etbisNo}`,
+            ].filter(Boolean).join(" · ")}
+          </p>
           <p>&copy; 2026 AnıBaskı. Tüm hakları saklıdır.</p>
         </div>
       </div>

@@ -24,8 +24,10 @@ export default function OnBilgilendirmeDoc({
             ["Vergi No", seller.taxNo],
             ["Ticaret Sicil No", seller.tradeRegistryNo],
             ["MERSİS No", seller.mersisNo],
+            ["KEP Adresi", seller.kepAddress],
+            ["ETBİS Kayıt No", seller.etbisNo],
             ["Web", seller.web],
-          ].map(([label, value]) => (
+          ].filter(([, value]) => value).map(([label, value]) => (
             <tr key={label}>
               <td className="py-1 pr-4 text-text-light align-top w-32">{label}</td>
               <td className="py-1">{value}</td>
@@ -43,7 +45,7 @@ export default function OnBilgilendirmeDoc({
             ["E-posta", buyer.email],
             ["Telefon", buyer.phone],
             ["Teslimat Adresi", `${buyer.address}, ${buyer.district}, ${buyer.city}${buyer.zip ? ` ${buyer.zip}` : ""}`],
-          ].map(([label, value]) => (
+          ].filter(([, value]) => value).map(([label, value]) => (
             <tr key={label}>
               <td className="py-1 pr-4 text-text-light align-top w-32">{label}</td>
               <td className="py-1">{value}</td>

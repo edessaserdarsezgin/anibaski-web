@@ -23,6 +23,8 @@ export default async function MesafeliSatisSozlesmesiPage() {
         <strong>E-posta:</strong> {seller.email}<br />
         {seller.phone && <><strong>Telefon:</strong> {seller.phone}<br /></>}
         <strong>Vergi Dairesi / No:</strong> {seller.taxOffice} / {seller.taxNo}<br />
+        {seller.kepAddress && <><strong>KEP Adresi:</strong> {seller.kepAddress}<br /></>}
+        {seller.etbisNo && <><strong>ETBİS Kayıt No:</strong> {seller.etbisNo}<br /></>}
         {brandOwnerLine(seller)}
       </p>
       <p>

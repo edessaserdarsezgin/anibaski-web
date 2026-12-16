@@ -7,7 +7,7 @@ import type { CompanyInfo } from "@/lib/company";
 
 const EMPTY: CompanyInfo = {
   name: "", address: "", email: "", phone: "", taxOffice: "", taxNo: "",
-  mersisNo: "", web: "", tradeRegistryNo: "", kepAddress: "",
+  mersisNo: "", web: "", tradeRegistryNo: "", kepAddress: "", etbisNo: "",
   supportPhone: "", workingHours: "", bankName: "", accountHolder: "", iban: "",
   landline: "", contractPhone: "phone",
 };
@@ -32,6 +32,7 @@ const GROUPS: { title: string; fields: { key: keyof CompanyInfo; label: string; 
     fields: [
       { key: "tradeRegistryNo", label: "Ticaret Sicil No" },
       { key: "kepAddress", label: "KEP Adresi" },
+      { key: "etbisNo", label: "ETBİS Kayıt No" },
     ],
   },
   {

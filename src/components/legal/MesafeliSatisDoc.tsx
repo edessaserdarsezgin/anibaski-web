@@ -28,7 +28,12 @@ export default function MesafeliSatisDoc({
               {seller.name} · {seller.address}<br />
               {seller.email} · {seller.phone}<br />
               Vergi Dairesi: {seller.taxOffice} · Vergi No: {seller.taxNo}<br />
-              Ticaret Sicil No: {seller.tradeRegistryNo} · MERSİS: {seller.mersisNo}<br />
+              {[
+                seller.tradeRegistryNo && `Ticaret Sicil No: ${seller.tradeRegistryNo}`,
+                seller.mersisNo && `MERSİS: ${seller.mersisNo}`,
+                seller.kepAddress && `KEP: ${seller.kepAddress}`,
+                seller.etbisNo && `ETBİS Kayıt No: ${seller.etbisNo}`,
+              ].filter(Boolean).join(" · ")}<br />
               {brandOwnerLine(seller)}
             </td>
           </tr>

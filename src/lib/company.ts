@@ -11,6 +11,7 @@ export type CompanyInfo = {
   web: string;
   tradeRegistryNo: string;
   kepAddress: string;
+  etbisNo: string;
   supportPhone: string;
   workingHours: string;
   bankName: string;
@@ -31,6 +32,7 @@ export const COMPANY_DEFAULTS: CompanyInfo = {
   web: "www.anibaski.com",
   tradeRegistryNo: "",
   kepAddress: "",
+  etbisNo: "",
   supportPhone: "",
   workingHours: "",
   bankName: "",
