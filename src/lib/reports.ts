@@ -32,11 +32,11 @@ export type ReportOrder = {
 };
 export type ReportItem = { name: string; quantity: number; unitPrice: number; status: string };
 /** Başarılı iade — tarihi, paranın geri gittiği gün (sipariş günü değil). */
-export type ReportRefund = { id: string; orderId: string; at: string; amount: number; reason: string; customerName: string };
+export type ReportRefund = { id: string; orderId: string; at: string; amount: number; reason: string; customerName: string; authCode: string | null; refNum: string | null };
 export type ReportData = { orders: ReportOrder[]; items: ReportItem[]; refunds: ReportRefund[] };
 
 type RawRefund = {
-  id: string; order_id: string; resolved_at: string; amount: number | string; reason: string;
+  id: string; order_id: string; resolved_at: string; amount: number | string; reason: string; paytr_auth_code: string | null; paytr_ref_num: string | null;
   order: { address: { fullName: string | null } | null; buyer: { fullName: string | null; email: string | null } | null } | null;
 };
 
@@ -44,7 +44,7 @@ type RawRefund = {
 export async function fetchRefunds(fromIso: string | null, toIso?: string): Promise<ReportRefund[]> {
   const db = createAdminClient();
   let q = db.from("order_refunds")
-    .select(`id, order_id, resolved_at, amount, reason, order:orders!inner(address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email))`)
+    .select(`id, order_id, resolved_at, amount, reason, paytr_auth_code, paytr_ref_num, order:orders!inner(address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email))`)
     .eq("status", "success")
     .order("resolved_at", { ascending: false });
   if (fromIso) q = q.gte("resolved_at", fromIso);
@@ -52,6 +52,7 @@ export async function fetchRefunds(fromIso: string | null, toIso?: string): Prom
   const { data } = await q;
   return ((data ?? []) as unknown as RawRefund[]).map((r) => ({
     id: r.id, orderId: r.order_id, at: r.resolved_at, amount: num(r.amount), reason: r.reason,
+    authCode: r.paytr_auth_code, refNum: r.paytr_ref_num,
     customerName: r.order?.address?.fullName || r.order?.buyer?.fullName || r.order?.buyer?.email || "—",
   }));
 }

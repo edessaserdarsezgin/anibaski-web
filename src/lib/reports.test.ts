@@ -5,7 +5,7 @@ import { summarize, type ReportOrder, type ReportRefund } from "./reports";
 const order = (total: number, extra: Partial<ReportOrder> = {}): ReportOrder => ({
   id: "o", createdAt: "2026-12-16", status: "DELIVERED", total, paymentMethod: "credit_card", paymentStatus: "paid", customerName: "x", ...extra,
 });
-const refund = (amount: number): ReportRefund => ({ id: "r", orderId: "o", at: "2026-12-16", amount, reason: "x", customerName: "x" });
+const refund = (amount: number): ReportRefund => ({ id: "r", orderId: "o", at: "2026-12-16", amount, reason: "x", customerName: "x", authCode: null, refNum: null });
 
 describe("summarize — iadeler ayrı kalem", () => {
   it("brüt, iade ve net ayrı hesaplanır", () => {

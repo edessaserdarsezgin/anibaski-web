@@ -12,6 +12,7 @@ import CancelRequestButton from "./CancelRequestButton";
 import ReprintButton from "./ReprintButton";
 import RefundPanel from "./RefundPanel";
 import type { RefundRecord } from "@/lib/refund";
+import { syncRefundDetails } from "@/lib/orders/refund";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> };
 
@@ -69,11 +70,13 @@ export default async function SiparisDetayPage({ params, searchParams }: Props) 
     .eq("id", order.userId)
     .single();
   const isCardPaid = order.paymentMethod === "credit_card" && order.paymentStatus === "paid";
+  // Admin açınca eksik PayTR iade ayrıntılarını (onay kodu, banka ref.) çek; gerekmiyorsa PayTR'a gitmez
+  if (isAdmin && isCardPaid) await syncRefundDetails(order.id);
   const [company, shippingInfo, refundsRes] = await Promise.all([
     getCompanyInfo(),
     getDeliveryDisplaySettings(),
     isAdmin && isCardPaid
-      ? adminClient.from("order_refunds").select("id, amount, reason, status, error_message, created_at, resolved_at").eq("order_id", order.id).order("created_at", { ascending: false })
+      ? adminClient.from("order_refunds").select("id, amount, reason, status, error_message, created_at, resolved_at, paytr_auth_code, paytr_ref_num, bank_completed_at, card_masked").eq("order_id", order.id).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
   ]);
   const refunds = ((refundsRes.data ?? []) as RefundRecord[]).map((r) => ({ ...r, amount: Number(r.amount) }));

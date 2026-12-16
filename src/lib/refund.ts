@@ -47,4 +47,9 @@ export type RefundRecord = {
   error_message: string | null;
   created_at: string;
   resolved_at: string | null;
+  /** PayTR/banka ayrıntıları — iade bankaya iletilince (birkaç dk) dolar. */
+  paytr_auth_code: string | null;
+  paytr_ref_num: string | null;
+  bank_completed_at: string | null;
+  card_masked: string | null;
 };

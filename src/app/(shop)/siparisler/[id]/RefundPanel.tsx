@@ -101,7 +101,19 @@ export default function RefundPanel({ orderId, total, refunded, shippingFee, can
                   <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${b.cls}`}>{b.label}</span>
                 </div>
                 <p className="text-xs text-text-light">{dt(r.created_at)} · {r.reason}</p>
-                {r.error_message && <p className="mt-1 text-xs text-red-700">{r.error_message}</p>}
+                {r.status === "success" && (
+                  r.paytr_ref_num ? (
+                    <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                      <dt className="text-text-light">Onay kodu</dt><dd className="font-mono text-text">{r.paytr_auth_code ?? "—"}</dd>
+                      <dt className="text-text-light">Banka ref. no</dt><dd className="font-mono text-text">{r.paytr_ref_num}</dd>
+                      {r.bank_completed_at && <><dt className="text-text-light">Bankaya iletildi</dt><dd className="text-text">{dt(r.bank_completed_at)}</dd></>}
+                      {r.card_masked && <><dt className="text-text-light">Kart</dt><dd className="font-mono text-text">{r.card_masked}</dd></>}
+                    </dl>
+                  ) : (
+                    <p className="mt-1 text-xs text-text-light">Banka onay kodu birkaç dakika içinde oluşur; sayfayı sonra yenileyin.</p>
+                  )
+                )}
+                {r.error_message && r.status !== "success" && <p className="mt-1 text-xs text-red-700">{r.error_message}</p>}
                 {r.status === "pending" && (
                   canResolve ? (
                     <div className="mt-2 flex flex-wrap gap-2">

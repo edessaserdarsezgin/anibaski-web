@@ -2,7 +2,7 @@
 
 type OrderRow = { id: string; createdAt: string; status: string; total: number; paymentMethod: string | null; paymentStatus: string | null; customerName: string };
 type ProductRow = { name: string; quantity: number; revenue: number; cancelledQty: number };
-type RefundRow = { orderId: string; at: string; amount: number; reason: string; customerName: string };
+type RefundRow = { orderId: string; at: string; amount: number; reason: string; customerName: string; authCode: string | null; refNum: string | null };
 
 function toCsv(headers: string[], rows: (string | number)[][]): string {
   const esc = (v: string | number) => {
@@ -43,8 +43,8 @@ export default function ReportActions({ orders, products, refunds, range }: { or
 
   function exportRefunds() {
     download(`rapor-iadeler-${suffix}.csv`, toCsv(
-      ["İade Tarihi", "Sipariş No", "Müşteri", "Sebep", "Tutar"],
-      refunds.map((r) => [fmtDate(r.at), r.orderId.slice(0, 8), r.customerName, r.reason, r.amount]),
+      ["İade Tarihi", "Sipariş No", "Müşteri", "Sebep", "Tutar", "Onay Kodu", "Banka Ref. No"],
+      refunds.map((r) => [fmtDate(r.at), r.orderId.slice(0, 8), r.customerName, r.reason, r.amount, r.authCode ?? "", r.refNum ?? ""]),
     ));
   }
 

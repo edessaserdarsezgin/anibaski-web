@@ -125,6 +125,7 @@ export default async function RaporlarPage({ searchParams }: Props) {
               <th className="px-6 py-3 font-medium">Sipariş No</th>
               <th className="px-6 py-3 font-medium">Müşteri</th>
               <th className="px-6 py-3 font-medium">Sebep</th>
+              <th className="px-6 py-3 font-medium">Onay / Banka ref.</th>
               <th className="px-6 py-3 font-medium text-right">Tutar</th>
             </tr></thead>
             <tbody>
@@ -136,11 +137,12 @@ export default async function RaporlarPage({ searchParams }: Props) {
                   </td>
                   <td className="px-6 py-2.5 text-text">{r.customerName}</td>
                   <td className="px-6 py-2.5 text-text-light">{r.reason}</td>
+                  <td className="px-6 py-2.5 font-mono text-xs text-text-light whitespace-nowrap">{r.refNum ? `${r.authCode ?? "—"} / ${r.refNum}` : "—"}</td>
                   <td className="px-6 py-2.5 text-right text-red-700 tabular-nums">−{tl(r.amount)}</td>
                 </tr>
               ))}
               <tr className="border-t border-border font-semibold">
-                <td className="px-6 py-2.5 text-text" colSpan={4}>Toplam</td>
+                <td className="px-6 py-2.5 text-text" colSpan={5}>Toplam</td>
                 <td className="px-6 py-2.5 text-right text-red-700 tabular-nums">−{tl(s.refundTotal)}</td>
               </tr>
             </tbody>
