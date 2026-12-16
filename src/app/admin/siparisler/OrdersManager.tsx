@@ -70,6 +70,9 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState("PREPARING");
   const [applying, setApplying] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  type ExportReport = { count: number; warnings: { ref: string; messages: string[] }[]; skipped: { ref: string; reason: string }[] };
+  const [exportReport, setExportReport] = useState<ExportReport | null>(null);
 
   const allSelected = orders.length > 0 && selected.size === orders.length;
 
@@ -105,6 +108,35 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
     setApplying(false);
   }
 
+  // Seçili siparişler → Navlungo toplu gönderi Excel'i (API gelene kadar elle yükleme)
+  async function exportNavlungo() {
+    if (!selected.size) return;
+    setExporting(true);
+    try {
+      const res = await fetch("/api/admin/orders/navlungo-excel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [...selected] }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        toast(body?.error ?? "Excel oluşturulamadı.", "error");
+        if (body?.skipped) setExportReport({ count: 0, warnings: [], skipped: body.skipped });
+        return;
+      }
+      const report = JSON.parse(decodeURIComponent(res.headers.get("X-Export-Warnings") ?? "%7B%7D")) as ExportReport;
+      const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "navlungo-gonderiler.xlsx";
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+      setExportReport(report);
+      toast(`${report.count} sipariş Excel'e aktarıldı${report.warnings.length ? `, ${report.warnings.length} siparişte eksik var` : ""}.`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   if (!orders.length) {
     return <EmptyState card>Bu filtrelere uyan sipariş yok.</EmptyState>;
   }
@@ -126,8 +158,34 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
             <button onClick={applyBulk} disabled={applying} className="px-4 py-1.5 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-sm font-semibold rounded-full transition-colors">
               {applying ? "Uygulanıyor…" : "Uygula"}
             </button>
+            <button onClick={exportNavlungo} disabled={exporting} className="px-4 py-1.5 border border-primary text-primary hover:bg-primary/10 disabled:opacity-60 text-sm font-semibold rounded-full transition-colors">
+              {exporting ? "Hazırlanıyor…" : "Navlungo Excel"}
+            </button>
             <button onClick={() => setSelected(new Set())} className="text-xs text-text-light hover:text-text font-semibold">Temizle</button>
           </div>
+        </div>
+      )}
+
+      {/* Navlungo Excel sonucu: eksikler ve dışarıda kalanlar */}
+      {exportReport && (exportReport.warnings.length > 0 || exportReport.skipped.length > 0) && (
+        <div role="status" className="mb-4 bg-white border border-border rounded-xl px-4 py-3 text-sm">
+          <div className="flex items-start justify-between gap-3">
+            <p className="font-semibold text-text">Navlungo Excel: {exportReport.count} sipariş aktarıldı</p>
+            <button onClick={() => setExportReport(null)} className="text-xs text-text-light hover:text-text font-semibold">Kapat</button>
+          </div>
+          {exportReport.warnings.length > 0 && (
+            <>
+              <p className="mt-2 text-text-light">Bu siparişlerde eksik var. Yüklemeden önce Excel&apos;de tamamla (ölçü eksikse Desi boş bırakıldı):</p>
+              <ul className="mt-1 flex flex-col gap-1">
+                {exportReport.warnings.map((w) => (
+                  <li key={w.ref}><span className="font-mono font-semibold text-text">#{w.ref}</span> <span className="text-text-light">{w.messages.join(" · ")}</span></li>
+                ))}
+              </ul>
+            </>
+          )}
+          {exportReport.skipped.length > 0 && (
+            <p className="mt-2 text-text-light">Aktarılmadı: {exportReport.skipped.map((s) => `#${s.ref} (${s.reason})`).join(", ")}</p>
+          )}
         </div>
       )}
 
