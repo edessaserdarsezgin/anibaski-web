@@ -168,7 +168,7 @@ describe("createNavlungoProvider", () => {
   });
 
   it("listede olmayan taşıyıcıyı 'other' olarak işaretler", () => {
-    expect(createNavlungoProvider({ ...cfg, carrierId: 10 }, vi.fn() as never).id).toBe("other");
+    expect(createNavlungoProvider({ ...cfg, carrierId: 11 }, vi.fn() as never).id).toBe("other");
   });
 });
 

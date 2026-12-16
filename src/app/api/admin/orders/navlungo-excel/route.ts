@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { normalizePhone } from "@/lib/phone";
 import {
-  buildNavlungoAddressXlsx, buildNavlungoXlsx, navlungoAddressRow, navlungoRow, orderRef, type Cell,
+  addressKey, buildNavlungoAddressXlsx, buildNavlungoXlsx, navlungoAddressRow, navlungoRow, orderRef, type Cell,
 } from "@/lib/shipping/navlungoExcel";
 
 type ItemRow = { orderId: string; quantity: number; product: { name: string; length_cm: number | null; width_cm: number | null; height_cm: number | null; weight_kg: number | null } | null };
@@ -59,8 +58,7 @@ export async function POST(req: NextRequest) {
     const seen = new Set<string>();
     for (const o of eligible) {
       const a = addr(o);
-      // Aynı alıcı + adres birden çok siparişte olabilir → tek kayıt
-      const key = [a.fullName, normalizePhone(a.phone), a.address, a.district].map((x) => x.trim().toLocaleLowerCase("tr-TR")).join("|");
+      const key = addressKey(a); // aynı alıcı + adres birden çok siparişte olabilir → tek kayıt
       if (seen.has(key)) continue;
       seen.add(key);
       const row = navlungoAddressRow(a, o.buyer?.email ?? null);

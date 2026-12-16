@@ -18,7 +18,7 @@ describe("Navlungo Excel satırı", () => {
     expect([ref, name, email, phone, city, district]).toEqual(["EBC6EA94", "Ayşe Yılmaz", "a@b.com", "5301234567", "Ankara", "Keçiören"]);
     expect(typeof desi).toBe("number");
     expect(pieces).toBe(1);
-    expect([service, carrier, payType, cod]).toEqual([2, 13, 0, null]);
+    expect([service, carrier, payType, cod]).toEqual([2, 10, 0, null]);
   });
   it("kapıda ödeme: nakit (1) ve sipariş tutarı", () => {
     const r = navlungoRow({ ...base, order: { ...base.order, paymentMethod: "cod" } }, null);

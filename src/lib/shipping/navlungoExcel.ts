@@ -25,8 +25,8 @@ const HINT_ROW = [
 ];
 
 export const NAVLUNGO_SERVICE_STANDARD = 2;
-/** Anlaşmalı taşıyıcı: Aras (13). */
-export const NAVLUNGO_CARRIER_ARAS = 13;
+/** Çalışılan taşıyıcı: hepsiJET (Navlungo kodu 10). */
+export const NAVLUNGO_CARRIER_HEPSIJET = 10;
 /** Kapıda ödeme: 1 = nakit. */
 export const NAVLUNGO_COD_CASH = 1;
 
@@ -59,7 +59,7 @@ export function navlungoRow(input: BuildInput, email: string | null): NavlungoRo
     r ? r.parcel.desi : null, // ölçü eksik ve elle desi girilmemişse boş: yanlış desiyle gönderi açılmasın
     r ? r.parcel.pieceCount : null,
     NAVLUNGO_SERVICE_STANDARD,
-    NAVLUNGO_CARRIER_ARAS,
+    NAVLUNGO_CARRIER_HEPSIJET,
     cod ? NAVLUNGO_COD_CASH : 0,
     cod ? input.order.total : null,
     `AnıBaskı sipariş #${ref}`,
@@ -125,6 +125,11 @@ export function navlungoAddressRow(a: AddressInput, email: string | null): { cel
     ],
     warnings,
   };
+}
+
+/** Aynı alıcı + adres birden çok kayıtta olabilir → Excel'e tek satır yazmak için anahtar. */
+export function addressKey(a: AddressInput): string {
+  return [a.fullName, normalizePhone(a.phone), a.address, a.district].map((x) => (x ?? "").trim().toLocaleLowerCase("tr-TR")).join("|");
 }
 
 /** Adres şablonu düzeninde .xlsx (sayfa "Locations", 1. satır başlık, veri 2. satırdan). */

@@ -30,6 +30,7 @@ export type NavlungoConfig = {
 /** Navlungo carrier_id → bizim taşıyıcı sözlüğümüz. Listede olmayan "other" olur. */
 const CARRIER_MAP: Record<number, CarrierId> = {
   9: "surat",
+  10: "hepsijet",
   13: "aras",
   14: "ptt",
   18: "yurtici",

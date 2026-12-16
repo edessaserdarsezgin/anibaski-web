@@ -21,11 +21,15 @@ type CarrierInfo = {
 //   yurtici ❌ "?code=" sorguyu ÖNDOLDURMUYOR — müşteri kodu elle yazmak zorunda kalır
 //   ptt     ❓ /Track/Verify?q= 302 ile ptt.gov.tr'ye atıyor (ölü yol mu bot engeli mi belirsiz)
 //   surat   ❓ 403 (bot koruması) — sunucudan test edilemedi
+//   hepsijet ⚠️ site sunucudan 403; kodun linke gömülme biçimi doğrulanamadı → kodsuz takip
+//              sayfasına gider (müşteri kodu e-postadan yapıştırır). Tarayıcıda derin link
+//              doğrulanırsa şablona {code} eklenmeli.
 // Aras dışındakiler kasten düzeltilmedi: taşıyıcı anlaşması yapılmayabilir, boşa iş yükü olur.
 // Yalnızca o taşıyıcıyla çalışmaya karar verilirse tarayıcıda doğrulanıp düzeltilmeli.
 
 /** Sıra admin açılır listesinde görünen sıradır; "other" her zaman sonda. */
 export const CARRIERS: CarrierInfo[] = [
+  { id: "hepsijet", name: "hepsiJET",     trackingUrlTemplate: "https://www.hepsijet.com/gonderi-takibi" },
   { id: "aras",    name: "Aras Kargo",    trackingUrlTemplate: "https://kargotakip.araskargo.com.tr/mainpage.aspx?code={code}" },
   { id: "yurtici", name: "Yurtiçi Kargo", trackingUrlTemplate: "https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula?code={code}" },
   { id: "surat",   name: "Sürat Kargo",   trackingUrlTemplate: "https://www.suratkargo.com.tr/KargoTakip/?kargotakipno={code}" },
@@ -33,6 +37,9 @@ export const CARRIERS: CarrierInfo[] = [
   { id: "mng",     name: "MNG Kargo",     trackingUrlTemplate: "https://kargotakip.mngkargo.com.tr/?takipNo={code}" },
   { id: "other",   name: "Diğer",         trackingUrlTemplate: null },
 ];
+
+/** Çalışılan taşıyıcı (Navlungo üzerinden hepsiJET) — admin takip girişinde varsayılan. */
+export const DEFAULT_CARRIER: CarrierId = "hepsijet";
 
 const BY_ID = new Map<CarrierId, CarrierInfo>(CARRIERS.map(c => [c.id, c]));
 
@@ -54,6 +61,7 @@ export function trackingUrl(id: CarrierId, code: string): string | null {
   const template = BY_ID.get(id)?.trackingUrlTemplate;
   const trimmed = code.trim();
   if (!template || !trimmed) return null;
+  // Şablonda {code} yoksa (ör. hepsiJET) takip sayfasının kendisi döner
   return template.replace("{code}", encodeURIComponent(trimmed));
 }
 

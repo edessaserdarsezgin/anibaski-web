@@ -7,6 +7,7 @@ import { isAiStudioEnabled } from "@/lib/aiStudio";
 import { displayPhone } from "@/lib/phone";
 import { PageHeader, TablePanel, Th, EmptyState, money } from "../_shell/ui";
 import UserDelete from "./UserDelete";
+import { MemberActionBar, MemberCheck, MemberCheckAll, MemberSelection } from "./MemberSelection";
 
 export const metadata = { title: "Üyeler | Admin" };
 
@@ -68,7 +69,7 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
   const emptyText = allUsers.length ? "Aramaya uyan üye yok." : "Henüz üye yok.";
 
   return (
-    <div>
+    <MemberSelection ids={users.map((u) => u.id)}>
       <PageHeader
         title="Üyeler"
         meta={needle ? `${users.length} / ${allUsers.length} üye` : `Toplam ${allUsers.length} üye`}
@@ -85,6 +86,8 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
         {needle && <Link href="/admin/uyeler" className="self-center text-sm font-semibold text-text-light hover:text-text">Temizle</Link>}
       </form>
 
+      {users.length > 0 && <MemberActionBar />}
+
       {/* Mobil kart düzeni */}
       <div className="md:hidden flex flex-col gap-3">
         {!users.length ? <EmptyState card>{emptyText}</EmptyState> : users.map((u) => {
@@ -92,7 +95,8 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
           return (
             <div key={u.id} className="bg-white rounded-2xl border border-border p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
-                <Link href={`/admin/uyeler/${u.id}`} className="min-w-0">
+                <div className="pt-1"><MemberCheck id={u.id} name={u.fullName || u.email} /></div>
+                <Link href={`/admin/uyeler/${u.id}`} className="min-w-0 flex-1">
                   <p className="font-semibold text-text truncate">{u.fullName || "İsimsiz"}</p>
                   <p className="text-xs text-text-light truncate">{u.email}</p>
                   <p className="text-xs text-text-light mt-0.5">{u.phone ? displayPhone(u.phone) : "Telefon yok"} · {joined(u.createdAt)}</p>
@@ -121,6 +125,7 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
         <table className="w-full text-sm">
           <thead className="border-b border-border bg-bg">
             <tr className="text-text-light">
+              <th className="pl-6 pr-2 py-3 w-8"><MemberCheckAll /></th>
               <Th>Üye</Th>
               <Th>Telefon</Th>
               <Th>Üyelik</Th>
@@ -137,7 +142,8 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
               const stat = stats[u.id];
               return (
                 <tr key={u.id} className="border-b border-border last:border-0 hover:bg-bg transition-colors">
-                  <td className="pl-6 pr-4 py-3">
+                  <td className="pl-6 pr-2 py-3"><MemberCheck id={u.id} name={u.fullName || u.email} /></td>
+                  <td className="pl-2 pr-4 py-3">
                     <Link href={`/admin/uyeler/${u.id}`} className="text-text font-semibold hover:text-primary">{u.fullName || "İsimsiz"}</Link>
                     <p className="text-xs text-text-light">{u.email}</p>
                   </td>
@@ -162,6 +168,6 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
           </tbody>
         </table>
       </TablePanel>
-    </div>
+    </MemberSelection>
   );
 }

@@ -12,6 +12,7 @@ import OrderDesiInput from "./OrderDesiInput";
 import type { OrderDesiResult } from "@/lib/shipping/desi";
 import OrderNoteInput from "./OrderNoteInput";
 import DeletePhotosButton from "./DeletePhotosButton";
+import { NavlungoReportPanel, useNavlungoExport } from "../_shell/navlungoExport";
 import { EmptyState, Th, money } from "../_shell/ui";
 
 export type AdminOrder = {
@@ -73,10 +74,7 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState("PREPARING");
   const [applying, setApplying] = useState(false);
-  type ExportKind = "addresses" | "posts";
-  const [exporting, setExporting] = useState<ExportKind | null>(null);
-  type ExportReport = { kind: ExportKind; count: number; warnings: { ref: string; messages: string[] }[]; skipped: { ref: string; reason: string }[] };
-  const [exportReport, setExportReport] = useState<ExportReport | null>(null);
+  const navlungo = useNavlungoExport("/api/admin/orders/navlungo-excel");
 
   const allSelected = orders.length > 0 && selected.size === orders.length;
 
@@ -112,34 +110,6 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
     setApplying(false);
   }
 
-  // Seçili siparişler → Navlungo toplu gönderi Excel'i (API gelene kadar elle yükleme)
-  async function exportNavlungo(kind: ExportKind) {
-    if (!selected.size) return;
-    setExporting(kind);
-    try {
-      const res = await fetch("/api/admin/orders/navlungo-excel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: [...selected], kind }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        toast(body?.error ?? "Excel oluşturulamadı.", "error");
-        if (body?.skipped) setExportReport({ kind, count: 0, warnings: [], skipped: body.skipped });
-        return;
-      }
-      const report = JSON.parse(decodeURIComponent(res.headers.get("X-Export-Warnings") ?? "%7B%7D")) as ExportReport;
-      const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "navlungo-gonderiler.xlsx";
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement("a");
-      a.href = url; a.download = name; a.click();
-      URL.revokeObjectURL(url);
-      setExportReport(report);
-      toast(`${report.count} ${kind === "addresses" ? "adres" : "gönderi"} Excel'e aktarıldı${report.warnings.length ? `, ${report.warnings.length} siparişte eksik var` : ""}.`);
-    } finally {
-      setExporting(null);
-    }
-  }
 
   if (!orders.length) {
     return <EmptyState card>Bu filtrelere uyan sipariş yok.</EmptyState>;
@@ -164,9 +134,9 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
             </button>
             {/* Navlungo: önce alıcı adresleri yüklenir, gönderide alıcı kayıtlı adreslerden seçilir */}
             {(["addresses", "posts"] as const).map((k) => (
-              <button key={k} onClick={() => exportNavlungo(k)} disabled={exporting !== null}
+              <button key={k} onClick={() => navlungo.run(k, { ids: [...selected] })} disabled={navlungo.exporting !== null}
                 className="px-3 py-1.5 border border-primary text-primary hover:bg-primary/10 disabled:opacity-60 text-sm font-semibold rounded-full transition-colors whitespace-nowrap">
-                {exporting === k ? "Hazırlanıyor…" : k === "addresses" ? "Navlungo adres" : "Navlungo gönderi"}
+                {navlungo.exporting === k ? "Hazırlanıyor…" : k === "addresses" ? "Navlungo adres" : "Navlungo gönderi"}
               </button>
             ))}
             <button onClick={() => setSelected(new Set())} className="text-xs text-text-light hover:text-text font-semibold">Temizle</button>
@@ -175,29 +145,7 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
       )}
 
       {/* Navlungo Excel sonucu: eksikler ve dışarıda kalanlar */}
-      {exportReport && (exportReport.warnings.length > 0 || exportReport.skipped.length > 0) && (
-        <div role="status" className="mb-4 bg-white border border-border rounded-xl px-4 py-3 text-sm">
-          <div className="flex items-start justify-between gap-3">
-            <p className="font-semibold text-text">Navlungo {exportReport.kind === "addresses" ? "adres" : "gönderi"} Excel&apos;i: {exportReport.count} {exportReport.kind === "addresses" ? "adres" : "sipariş"} aktarıldı</p>
-            <button onClick={() => setExportReport(null)} className="text-xs text-text-light hover:text-text font-semibold">Kapat</button>
-          </div>
-          {exportReport.warnings.length > 0 && (
-            <>
-              <p className="mt-2 text-text-light">{exportReport.kind === "posts"
-                  ? "Bu siparişlerde eksik var. Desi boşsa siparişe elle desi girip Excel'i yeniden indir, diğer eksikleri Excel'de tamamla:"
-                  : "Bu adreslerde eksik var, yüklemeden önce Excel'de tamamla:"}</p>
-              <ul className="mt-1 flex flex-col gap-1">
-                {exportReport.warnings.map((w) => (
-                  <li key={w.ref}><span className="font-mono font-semibold text-text">#{w.ref}</span> <span className="text-text-light">{w.messages.join(" · ")}</span></li>
-                ))}
-              </ul>
-            </>
-          )}
-          {exportReport.skipped.length > 0 && (
-            <p className="mt-2 text-text-light">Aktarılmadı: {exportReport.skipped.map((s) => `#${s.ref} (${s.reason})`).join(", ")}</p>
-          )}
-        </div>
-      )}
+      <NavlungoReportPanel report={navlungo.report} onClose={() => navlungo.setReport(null)} refPrefix="#" />
 
       {/* Mobil kart düzeni */}
       <div className="md:hidden flex flex-col gap-3">

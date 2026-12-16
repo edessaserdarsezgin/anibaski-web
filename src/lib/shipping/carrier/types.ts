@@ -5,7 +5,7 @@
 // çeviri, o taşıyıcının adaptör dosyasının içinde kalır.
 
 /** Tanınan taşıyıcılar. "other" = adı bilinmeyen/listede olmayan taşıyıcı. */
-export type CarrierId = "aras" | "yurtici" | "surat" | "ptt" | "mng" | "other";
+export type CarrierId = "hepsijet" | "aras" | "yurtici" | "surat" | "ptt" | "mng" | "other";
 
 /** Bir gönderi oluşturmak için taşıyıcıya verilecek her şey. */
 export type ShipmentRequest = {

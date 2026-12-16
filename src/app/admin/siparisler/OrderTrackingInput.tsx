@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/ToastProvider";
 import CustomSelect from "@/components/ui/CustomSelect";
-import { CARRIER_OPTIONS } from "@/lib/shipping/carrier/registry";
+import { CARRIER_OPTIONS, DEFAULT_CARRIER } from "@/lib/shipping/carrier/registry";
 
 export default function OrderTrackingInput({
   orderId,
@@ -16,7 +16,7 @@ export default function OrderTrackingInput({
   currentCarrier: string | null;
 }) {
   const [code, setCode] = useState(currentCode ?? "");
-  const [carrier, setCarrier] = useState(currentCarrier ?? (currentCode ? "other" : "aras"));
+  const [carrier, setCarrier] = useState<string>(currentCarrier ?? (currentCode ? "other" : DEFAULT_CARRIER));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(!!currentCode);
   const { toast } = useToast();
