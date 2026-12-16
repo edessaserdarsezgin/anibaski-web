@@ -19,7 +19,7 @@ function Sparkline({ data }: { data: number[] }) {
 }
 
 // KPI kartı — delta null ise rozet gizli; series varsa sparkline
-export function StatCard({ label, value, delta, series }: { label: string; value: string; delta?: number | null; series?: number[] }) {
+export function StatCard({ label, value, delta, series, note }: { label: string; value: string; delta?: number | null; series?: number[]; note?: React.ReactNode }) {
   const up = (delta ?? 0) >= 0;
   return (
     <div className="bg-white rounded-2xl border border-border p-5">
@@ -31,6 +31,7 @@ export function StatCard({ label, value, delta, series }: { label: string; value
           <span className="text-text-light font-normal"> önceki döneme göre</span>
         </p>
       )}
+      {note && <p className="text-xs text-text-light mt-1">{note}</p>}
       {series && series.length > 1 && <Sparkline data={series} />}
     </div>
   );

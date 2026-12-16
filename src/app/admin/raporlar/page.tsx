@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import { parseRange, fetchReportData, summarize, byStatus, byPayment, byProduct } from "@/lib/reports";
 import DateRangePicker from "./DateRangePicker";
@@ -15,17 +16,21 @@ export default async function RaporlarPage({ searchParams }: Props) {
   noStore();
   const { from, to } = await searchParams;
   const range = parseRange(from, to);
-  const { orders, items } = await fetchReportData(range);
-  const s = summarize(orders);
+  const { orders, items, refunds } = await fetchReportData(range);
+  const s = summarize(orders, refunds);
   const statuses = byStatus(orders);
   const payments = byPayment(orders);
   const products = byProduct(items);
 
+  const money = [
+    { label: "Brüt satış", value: tl(s.revenue), note: `${s.count} ödenmiş sipariş` },
+    { label: "İadeler", value: s.refundTotal ? `−${tl(s.refundTotal)}` : tl(0), note: s.refundCount ? `${s.refundCount} iade` : "Bu aralıkta iade yok", tone: s.refundTotal ? "text-red-700" : "text-text" },
+    { label: "Net ciro", value: tl(s.net), note: "Brüt satış − iadeler", strong: true },
+  ];
   const cards = [
-    { label: "Toplam ciro", value: tl(s.revenue) },
     { label: "Sipariş sayısı", value: s.count },
     { label: "Ortalama sepet", value: tl(s.avg) },
-    { label: "İptal / iade", value: s.cancelledCount },
+    { label: "İptal edilen sipariş", value: s.cancelledCount },
   ];
   const box = "bg-white rounded-2xl border border-border";
 
@@ -36,9 +41,19 @@ export default async function RaporlarPage({ searchParams }: Props) {
         <DateRangePicker from={range.fromDate} to={range.toDate} />
       </div>
       <p className="text-sm text-text-light mb-4">{fmtDate(range.fromIso)} – {fmtDate(range.toIso)} arası (ödenmiş satışlar).</p>
-      <div className="mb-8"><ReportActions orders={orders} products={products} range={range} /></div>
+      <div className="mb-8"><ReportActions orders={orders} products={products} refunds={refunds} range={range} /></div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        {money.map((c) => (
+          <div key={c.label} className={`${box} p-5 ${c.strong ? "border-primary/40" : ""}`}>
+            <p className="text-xs text-text-light mb-1">{c.label}</p>
+            <p className={`font-serif text-2xl tabular-nums ${c.tone ?? "text-text"}`}>{c.value}</p>
+            <p className="mt-1 text-xs text-text-light">{c.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-3 gap-4 mb-8">
         {cards.map((c) => (
           <div key={c.label} className={`${box} p-5`}>
             <p className="text-xs text-text-light mb-1">{c.label}</p>
@@ -95,6 +110,39 @@ export default async function RaporlarPage({ searchParams }: Props) {
                   <td className="px-6 py-2.5 text-right text-text-light">{p.cancelledQty || "—"}</td>
                 </tr>
               ))}
+            </tbody>
+          </table></div>
+        )}
+      </section>
+
+      <section className={`${box} overflow-hidden mb-8`}>
+        <h2 className="font-serif text-xl text-text px-6 pt-6 pb-1">İadeler</h2>
+        <p className="text-xs text-text-light px-6 pb-4">Paranın karta geri gönderildiği güne göre.</p>
+        {!refunds.length ? <p className="text-sm text-text-light px-6 pb-6">Bu aralıkta iade yok.</p> : (
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead><tr className="text-left text-text-light border-t border-border">
+              <th className="px-6 py-3 font-medium">İade tarihi</th>
+              <th className="px-6 py-3 font-medium">Sipariş No</th>
+              <th className="px-6 py-3 font-medium">Müşteri</th>
+              <th className="px-6 py-3 font-medium">Sebep</th>
+              <th className="px-6 py-3 font-medium text-right">Tutar</th>
+            </tr></thead>
+            <tbody>
+              {refunds.map((r) => (
+                <tr key={r.id} className="border-t border-border">
+                  <td className="px-6 py-2.5 text-text-light whitespace-nowrap">{fmtDate(r.at)}</td>
+                  <td className="px-6 py-2.5 font-mono text-xs">
+                    <Link href={`/siparisler/${r.orderId}?from=admin`} className="text-text hover:text-primary-text underline-offset-2 hover:underline">{r.orderId.slice(0, 8)}</Link>
+                  </td>
+                  <td className="px-6 py-2.5 text-text">{r.customerName}</td>
+                  <td className="px-6 py-2.5 text-text-light">{r.reason}</td>
+                  <td className="px-6 py-2.5 text-right text-red-700 tabular-nums">−{tl(r.amount)}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-border font-semibold">
+                <td className="px-6 py-2.5 text-text" colSpan={4}>Toplam</td>
+                <td className="px-6 py-2.5 text-right text-red-700 tabular-nums">−{tl(s.refundTotal)}</td>
+              </tr>
             </tbody>
           </table></div>
         )}

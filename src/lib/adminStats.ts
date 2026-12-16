@@ -1,6 +1,7 @@
 // Admin istatistik veri katmanı — dönem yardımcıları, veri çekme, saf aggregator'lar.
 // Tüm DB erişimi createAdminClient ile. Aggregator'lar saf (DB'siz test edilebilir).
 import { createAdminClient } from "@/lib/supabase/server";
+import { fetchRefunds } from "@/lib/reports";
 import { COMPLETED_ORDER_FILTER } from "@/lib/adminWork";
 
 export type Donem = "gun" | "hafta" | "ay" | "tum";
@@ -183,6 +184,8 @@ export type DashboardData = {
   campaigns: DashCampaign[];
   attention: AttentionProduct[];
   recent: { id: string; status: string; total: number | string; createdAt: string }[];
+  /** Dönemde başarıyla yapılan iadeler (iade gününe göre). */
+  refunds: { total: number; count: number };
 };
 
 // Tamamlanmış sipariş = cod ∨ paid (mevcut kuralla aynı)
@@ -205,7 +208,7 @@ export async function fetchDashboardData(fromIso: string | null, prevFromIso: st
   const [
     { data: current }, { data: previous }, { data: queueRaw },
     { data: series }, { data: items }, { data: jobs }, { data: grants },
-    { data: coupons }, { data: campaigns }, { data: products }, { data: recentRaw },
+    { data: coupons }, { data: campaigns }, { data: products }, { data: recentRaw }, refunds,
   ] = await Promise.all([
     curQ, prevQ,
     // İş kuyruğu: basılmayı/karar bekleyen siparişler, en eskisi önce. Reprint de iştir → type filtresi yok.
@@ -223,6 +226,7 @@ export async function fetchDashboardData(fromIso: string | null, prevFromIso: st
     db.from("campaigns").select("title, is_active, coupon_code").eq("is_active", true),
     db.from("products").select(`id, name, "isActive", images`),
     db.from("orders").select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus"`).neq("type", "reprint").order("createdAt", { ascending: false }).limit(12),
+    fetchRefunds(fromIso),
   ]);
 
   type QueueRaw = {
@@ -255,6 +259,7 @@ export async function fetchDashboardData(fromIso: string | null, prevFromIso: st
     // son aktivite: tamamlanmış (cod ∨ paid) son 6 sipariş
     recent: ((recentRaw ?? []) as ({ id: string; status: string; total: number | string; createdAt: string } & { paymentMethod: string | null; paymentStatus: string | null })[])
       .filter(isPaid).slice(0, 6),
+    refunds: { total: refunds.reduce((s, r) => s + r.amount, 0), count: refunds.length },
   };
 }
 

@@ -31,7 +31,30 @@ export type ReportOrder = {
   paymentMethod: string | null; paymentStatus: string | null; customerName: string;
 };
 export type ReportItem = { name: string; quantity: number; unitPrice: number; status: string };
-export type ReportData = { orders: ReportOrder[]; items: ReportItem[] };
+/** Başarılı iade — tarihi, paranın geri gittiği gün (sipariş günü değil). */
+export type ReportRefund = { id: string; orderId: string; at: string; amount: number; reason: string; customerName: string };
+export type ReportData = { orders: ReportOrder[]; items: ReportItem[]; refunds: ReportRefund[] };
+
+type RawRefund = {
+  id: string; order_id: string; resolved_at: string; amount: number | string; reason: string;
+  order: { address: { fullName: string | null } | null; buyer: { fullName: string | null; email: string | null } | null } | null;
+};
+
+/** Aralıkta başarıyla sonuçlanan iadeler (raporlar + genel bakış ortak kaynağı). */
+export async function fetchRefunds(fromIso: string | null, toIso?: string): Promise<ReportRefund[]> {
+  const db = createAdminClient();
+  let q = db.from("order_refunds")
+    .select(`id, order_id, resolved_at, amount, reason, order:orders!inner(address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email))`)
+    .eq("status", "success")
+    .order("resolved_at", { ascending: false });
+  if (fromIso) q = q.gte("resolved_at", fromIso);
+  if (toIso) q = q.lte("resolved_at", toIso);
+  const { data } = await q;
+  return ((data ?? []) as unknown as RawRefund[]).map((r) => ({
+    id: r.id, orderId: r.order_id, at: r.resolved_at, amount: num(r.amount), reason: r.reason,
+    customerName: r.order?.address?.fullName || r.order?.buyer?.fullName || r.order?.buyer?.email || "—",
+  }));
+}
 
 const isPaid = (o: { paymentMethod: string | null; paymentStatus: string | null }) =>
   o.paymentMethod === "cod" || o.paymentStatus === "paid";
@@ -47,7 +70,7 @@ type RawItem = { quantity: number; unitPrice: number | string; product: { name: 
 
 export async function fetchReportData(r: ReportRange): Promise<ReportData> {
   const db = createAdminClient();
-  const [{ data: ordersRaw }, { data: itemsRaw }] = await Promise.all([
+  const [{ data: ordersRaw }, { data: itemsRaw }, refunds] = await Promise.all([
     db.from("orders")
       .select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus", address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email)`)
       .eq("type", "sale").gte("createdAt", r.fromIso).lte("createdAt", r.toIso)
@@ -55,6 +78,7 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
     db.from("order_items")
       .select(`quantity, "unitPrice", product:products(name), order:orders!inner(status, type, "createdAt")`)
       .eq("order.type", "sale").gte("order.createdAt", r.fromIso).lte("order.createdAt", r.toIso),
+    fetchRefunds(r.fromIso, r.toIso),
   ]);
   const orders: ReportOrder[] = ((ordersRaw ?? []) as unknown as RawOrder[]).map((o) => ({
     id: o.id, createdAt: o.createdAt, status: o.status, total: num(o.total),
@@ -65,14 +89,20 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
     name: it.product?.name ?? "—", quantity: it.quantity, unitPrice: num(it.unitPrice),
     status: it.order?.status ?? "",
   }));
-  return { orders, items };
+  return { orders, items, refunds };
 }
 
-export function summarize(orders: ReportOrder[]) {
+export function summarize(orders: ReportOrder[], refunds: ReportRefund[] = []) {
   const paid = orders.filter(isPaid);
   const revenue = paid.reduce((s, o) => s + o.total, 0);
   const count = paid.length;
-  return { revenue, count, avg: count ? revenue / count : 0, cancelledCount: orders.filter((o) => CANCELLED.has(o.status)).length };
+  const refundTotal = refunds.reduce((s, r) => s + r.amount, 0);
+  return {
+    revenue, count, avg: count ? revenue / count : 0,
+    cancelledCount: orders.filter((o) => CANCELLED.has(o.status)).length,
+    refundTotal, refundCount: refunds.length,
+    net: Math.round((revenue - refundTotal) * 100) / 100,
+  };
 }
 
 export function byStatus(orders: ReportOrder[]) {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import {
   parseDonem, donemToFromIso, donemToPrevIso,
@@ -69,7 +70,12 @@ export default async function AdminPage({ searchParams }: Props) {
         </div>
         <div className={`grid grid-cols-2 gap-4 ${aiEnabled ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
           <StatCard label="Sipariş" value={String(kpi.count)} delta={kpi.countDelta} series={orderSeries} />
-          <StatCard label="Ciro" value={tl(kpi.revenue)} delta={kpi.revenueDelta} series={revenueSeries} />
+          <StatCard label="Ciro" value={tl(kpi.revenue)} delta={kpi.revenueDelta} series={revenueSeries}
+            note={data.refunds.count > 0 && (
+              <Link href="/admin/raporlar" className="hover:text-text">
+                <span className="text-red-700 font-semibold">İadeler −{tl(data.refunds.total)}</span> · Net {tl(kpi.revenue - data.refunds.total)}
+              </Link>
+            )} />
           <div className={aiEnabled ? "" : "col-span-2 lg:col-span-1"}>
             <StatCard label="Ortalama sepet" value={tl(kpi.avg)} delta={kpi.avgDelta} series={avgBasketSeries} />
           </div>
