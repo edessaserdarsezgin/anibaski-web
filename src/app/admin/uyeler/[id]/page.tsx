@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { isFulfilledSale } from "@/lib/saleRules";
 import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -37,7 +38,7 @@ export default async function AdminUyeDetayPage({ params }: Props) {
 
   if (!profile) notFound();
 
-  const completedOrders = (orders ?? []).filter(o => o.paymentMethod === "cod" || o.paymentStatus === "paid");
+  const completedOrders = (orders ?? []).filter(isFulfilledSale);
   const totalSpent = completedOrders.reduce((sum, o) => sum + Number(o.total), 0);
   const couponUses = completedOrders.filter((o) => o.discountCode).length;
   const totalSaved = completedOrders.reduce((sum, o) => sum + Number(o.discountAmount ?? 0), 0);

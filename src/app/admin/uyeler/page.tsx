@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isFulfilledSale } from "@/lib/saleRules";
 import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import RoleSelect from "./RoleSelect";
@@ -34,13 +35,13 @@ export default async function AdminUyelerPage({ searchParams }: Props) {
 
   const [{ data: profiles }, { data: orders }, { data: jobs }, aiEnabled] = await Promise.all([
     supabase.from("profiles").select(`id, email, "fullName", phone, role, "createdAt"`).order("createdAt", { ascending: false }),
-    supabase.from("orders").select(`"userId", total, discountCode:discount_code, discountAmount:discount_amount, "paymentMethod", "paymentStatus"`),
+    supabase.from("orders").select(`"userId", total, discountCode:discount_code, discountAmount:discount_amount, "paymentMethod", "paymentStatus", status`),
     supabase.from("studio_jobs").select(`"userId", status`),
     isAiStudioEnabled(),
   ]);
 
-  // Tamamlanmış (paid veya cod) siparişlerin kullanıcıya göre özetini çıkar
-  const completed = (orders ?? []).filter((o) => o.paymentMethod === "cod" || o.paymentStatus === "paid");
+  // Üyenin gerçekleşen alışverişleri: ödenmiş ve iptal edilmemiş (ortak satış kuralı)
+  const completed = (orders ?? []).filter(isFulfilledSale);
   const stats = completed.reduce<Record<string, { count: number; total: number; coupon: number; saved: number }>>((acc, o: OrderRow) => {
     const k = o.userId;
     if (!acc[k]) acc[k] = { count: 0, total: 0, coupon: 0, saved: 0 };

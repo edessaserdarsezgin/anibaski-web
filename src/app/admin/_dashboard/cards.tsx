@@ -64,7 +64,7 @@ function ageLabel(iso: string, now: number) {
 }
 
 // Sipariş kuyruğu: durum şeridi + en eski bekleyen siparişler (tek tıkla detay)
-export function WorkQueue({ counts, orders, now }: { counts: Record<string, number>; orders: QueueOrder[]; now: number }) {
+export function WorkQueue({ counts, orders, now }: { counts: Record<"PENDING" | "PREPARING" | "SHIPPED" | "CANCEL_REQUESTED", number>; orders: QueueOrder[]; now: number }) {
   return (
     <section aria-labelledby="queue-title" className="bg-white rounded-2xl border border-border">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 md:px-6">
@@ -118,12 +118,12 @@ export function WorkQueue({ counts, orders, now }: { counts: Record<string, numb
 }
 
 // Sipariş dışı bekleyen işler: sayı 0 ise sakin görünür
-export function OtherWork({ rows }: { rows: { label: string; count: number; href: string; zero: string }[] }) {
+export function OtherWork({ rows }: { rows: { label: string; count: number; href: string; zero: string; hideZero?: boolean }[] }) {
   return (
     <section aria-labelledby="other-work-title" className="bg-white rounded-2xl border border-border p-5 md:p-6">
       <h2 id="other-work-title" className="font-serif text-xl text-text mb-3">Diğer işler</h2>
       <ul className="flex flex-col divide-y divide-border">
-        {rows.map((r) => (
+        {rows.filter((r) => r.count > 0 || !r.hideZero).map((r) => (
           <li key={r.label}>
             <Link href={r.href} className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0 group">
               <span className={`text-sm ${r.count ? "text-text font-semibold" : "text-text-light"}`}>{r.count ? r.label : r.zero}</span>
@@ -173,75 +173,39 @@ export function AiActivityCard({ ai }: { ai: { total: number; success: number; g
   );
 }
 
-export function MarketingCard({ campaigns, coupons }: {
-  campaigns: { title: string }[];
-  coupons: { code: string; expires_at: string | null; expired: boolean }[];
+export function PromotionsCard({ promotions, expiring }: {
+  promotions: { id: string; name: string; code: string | null; ends_at: string | null; used_count: number | null; max_uses: number | null }[];
+  /** Süresi 7 gün içinde dolacak (expired=false) ya da dolmuş (true) olanlar. */
+  expiring: { id: string; expired: boolean }[];
 }) {
+  const flag = new Map(expiring.map((e) => [e.id, e.expired]));
+  const day = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" });
   return (
     <div className="bg-white rounded-2xl border border-border p-6">
-      <h2 className="font-serif text-lg text-text mb-4">Pazarlama</h2>
-      <p className="text-xs font-semibold text-text-light mb-1">Aktif Kampanyalar ({campaigns.length})</p>
-      {campaigns.length ? (
-        <ul className="text-sm text-text mb-3 flex flex-col gap-0.5">{campaigns.slice(0, 4).map((c) => <li key={c.title} className="truncate">• {c.title}</li>)}</ul>
-      ) : <p className="text-sm text-text-light mb-3">Aktif kampanya yok.</p>}
-      <p className="text-xs font-semibold text-text-light mb-1">Süresi Dolacak/Dolmuş Kuponlar</p>
-      {coupons.length ? (
-        <ul className="text-sm flex flex-col gap-0.5">
-          {coupons.slice(0, 5).map((c) => (
-            <li key={c.code} className={c.expired ? "text-red-600" : "text-amber-600"}>
-              {c.code} — {c.expired ? "doldu" : c.expires_at?.slice(0, 10)}
-            </li>
-          ))}
-        </ul>
-      ) : <p className="text-sm text-text-light">Yakında dolacak kupon yok.</p>}
-    </div>
-  );
-}
-
-// Son aktivite feed'i (glean deseni): zaman damgası + durum rozeti + tutar, tıklanır
-export function RecentActivity({ orders }: { orders: { id: string; status: string; total: number | string; createdAt: string }[] }) {
-  return (
-    <div className="bg-white rounded-2xl border border-border p-6">
-      <h2 className="font-serif text-lg text-text mb-4">Son Aktivite</h2>
-      {!orders.length ? <p className="text-sm text-text-light">Henüz sipariş yok.</p> : (
+      <div className="flex items-baseline justify-between gap-2 mb-4">
+        <h2 className="font-serif text-lg text-text">Açık indirimler</h2>
+        <Link href="/admin/indirim" className="text-sm font-semibold text-primary-text hover:underline">Yönet</Link>
+      </div>
+      {!promotions.length ? <p className="text-sm text-text-light">Açık indirim yok.</p> : (
         <ul className="flex flex-col divide-y divide-border">
-          {orders.map((o) => (
-            <li key={o.id} className="py-2.5 first:pt-0 last:pb-0">
-              <Link href={`/siparisler/${o.id}?from=admin`} className="flex items-center justify-between gap-3 hover:opacity-80">
-                <span className="flex items-center gap-2 min-w-0">
-                  <span className="font-mono text-xs text-text-light">#{o.id.slice(0, 8).toUpperCase()}</span>
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ACT_CLS[o.status] ?? "text-text-light bg-bg"}`}>{ACT_LABEL[o.status] ?? o.status}</span>
-                </span>
-                <span className="flex items-center gap-3 whitespace-nowrap">
-                  <span className="text-xs text-text-light">{new Date(o.createdAt).toLocaleDateString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
-                  <span className="text-sm font-semibold text-primary">{Number(o.total).toLocaleString("tr-TR")} ₺</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-export function AttentionCard({ products }: { products: { id: string; name: string; isActive: boolean | null; images: string[] | null }[] }) {
-  return (
-    <div className="bg-white rounded-2xl border border-border p-6">
-      <h2 className="font-serif text-lg text-text mb-4">Dikkat Gerektiren Ürünler</h2>
-      {!products.length ? <p className="text-sm text-text-light">Pasif ya da görselsiz ürün yok.</p> : (
-        <ul className="flex flex-col gap-2">
-          {products.slice(0, 6).map((p) => {
-            const reason = p.isActive === false ? "pasif" : "görselsiz";
+          {promotions.slice(0, 6).map((p) => {
+            const expired = flag.get(p.id);
+            const ends = !p.ends_at ? "Süresiz" : expired ? `Süresi ${day(p.ends_at)} doldu` : `${day(p.ends_at)} bitiyor`;
             return (
-              <li key={p.id} className="flex items-center justify-between gap-2">
-                <Link href={`/admin/urunler/${p.id}/duzenle`} className="text-sm text-text hover:text-primary truncate">{p.name}</Link>
-                <span className="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">{reason}</span>
+              <li key={p.id} className="py-2.5 first:pt-0 last:pb-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm text-text truncate">{p.name}</span>
+                  {p.code && <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-bg text-text whitespace-nowrap">{p.code}</span>}
+                </div>
+                <p className={`text-xs ${expired ? "text-red-700 font-semibold" : flag.has(p.id) ? "text-amber-700 font-semibold" : "text-text-light"}`}>
+                  {ends}{p.used_count ? ` · ${p.used_count}${p.max_uses ? `/${p.max_uses}` : ""} kullanım` : ""}
+                </p>
               </li>
             );
           })}
         </ul>
       )}
+      {promotions.length > 6 && <p className="mt-3 text-xs text-text-light">+{promotions.length - 6} indirim daha</p>}
     </div>
   );
 }

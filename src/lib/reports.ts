@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { isCountedSale } from "@/lib/saleRules";
 
 export type ReportRange = { fromIso: string; toIso: string; fromDate: string; toDate: string };
 
@@ -57,8 +58,6 @@ export async function fetchRefunds(fromIso: string | null, toIso?: string): Prom
   }));
 }
 
-const isPaid = (o: { paymentMethod: string | null; paymentStatus: string | null }) =>
-  o.paymentMethod === "cod" || o.paymentStatus === "paid";
 const CANCELLED = new Set(["CANCELLED", "CANCEL_REQUESTED"]);
 
 type RawOrder = {
@@ -67,7 +66,7 @@ type RawOrder = {
   address: { fullName: string | null } | null;
   buyer: { fullName: string | null; email: string | null } | null;
 };
-type RawItem = { quantity: number; unitPrice: number | string; product: { name: string } | null; order: { status: string } | null };
+type RawItem = { quantity: number; unitPrice: number | string; product: { name: string } | null; order: { status: string; paymentMethod: string | null; paymentStatus: string | null } | null };
 
 export async function fetchReportData(r: ReportRange): Promise<ReportData> {
   const db = createAdminClient();
@@ -77,16 +76,18 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
       .eq("type", "sale").gte("createdAt", r.fromIso).lte("createdAt", r.toIso)
       .order("createdAt", { ascending: false }),
     db.from("order_items")
-      .select(`quantity, "unitPrice", product:products(name), order:orders!inner(status, type, "createdAt")`)
+      .select(`quantity, "unitPrice", product:products(name), order:orders!inner(status, type, "createdAt", "paymentMethod", "paymentStatus")`)
       .eq("order.type", "sale").gte("order.createdAt", r.fromIso).lte("order.createdAt", r.toIso),
     fetchRefunds(r.fromIso, r.toIso),
   ]);
-  const orders: ReportOrder[] = ((ordersRaw ?? []) as unknown as RawOrder[]).map((o) => ({
+  // Ödemesi tamamlanmamış/başarısız kart siparişi rapora hiç girmez (admin sipariş listesinde de gizli)
+  const real = (o: { paymentMethod: string | null; paymentStatus: string | null }) => o.paymentMethod === "cod" || o.paymentStatus === "paid";
+  const orders: ReportOrder[] = ((ordersRaw ?? []) as unknown as RawOrder[]).filter(real).map((o) => ({
     id: o.id, createdAt: o.createdAt, status: o.status, total: num(o.total),
     paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
     customerName: o.address?.fullName || o.buyer?.fullName || o.buyer?.email || "—",
   }));
-  const items: ReportItem[] = ((itemsRaw ?? []) as unknown as RawItem[]).map((it) => ({
+  const items: ReportItem[] = ((itemsRaw ?? []) as unknown as RawItem[]).filter((it) => it.order && real(it.order)).map((it) => ({
     name: it.product?.name ?? "—", quantity: it.quantity, unitPrice: num(it.unitPrice),
     status: it.order?.status ?? "",
   }));
@@ -94,7 +95,7 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
 }
 
 export function summarize(orders: ReportOrder[], refunds: ReportRefund[] = []) {
-  const paid = orders.filter(isPaid);
+  const paid = orders.filter(isCountedSale);
   const revenue = paid.reduce((s, o) => s + o.total, 0);
   const count = paid.length;
   const refundTotal = refunds.reduce((s, r) => s + r.amount, 0);
@@ -113,7 +114,7 @@ export function byStatus(orders: ReportOrder[]) {
 }
 
 export function byPayment(orders: ReportOrder[]) {
-  const paid = orders.filter(isPaid);
+  const paid = orders.filter(isCountedSale);
   const m = new Map<string, { count: number; revenue: number }>();
   for (const o of paid) {
     const method = o.paymentMethod === "cod" ? "Kapıda Ödeme" : "PayTR (Kart)";

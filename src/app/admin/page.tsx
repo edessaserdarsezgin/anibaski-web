@@ -2,15 +2,14 @@ import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
 import {
   parseDonem, donemToFromIso, donemToPrevIso,
-  fetchDashboardData, aggregateKpis, expiringCoupons,
+  fetchDashboardData, aggregateKpis, expiringPromotions,
 } from "@/lib/adminStats";
 import { getAdminWorkCounts } from "@/lib/adminWork";
 import { isAiStudioEnabled } from "@/lib/aiStudio";
 import DonemSecici from "./istatistik/DonemSecici";
 import TrendChart from "./_dashboard/TrendChart";
 import {
-  StatCard, WorkQueue, OtherWork, TopProducts, AiActivityCard,
-  MarketingCard, AttentionCard, RecentActivity,
+  StatCard, WorkQueue, OtherWork, TopProducts, AiActivityCard, PromotionsCard,
 } from "./_dashboard/cards";
 
 export const metadata = { title: "Genel Bakış | Admin" };
@@ -32,9 +31,7 @@ export default async function AdminPage({ searchParams }: Props) {
     isAiStudioEnabled(),
   ]);
   const kpi = aggregateKpis(data.current, data.previous);
-  const coupons = expiringCoupons(data.coupons);
-  // Bilinçli pasife alınan ürünler iş değildir; satışta olup görseli olmayan iştir
-  const noImageActive = data.attention.filter((p) => p.isActive !== false).length;
+  const expiring = expiringPromotions(data.promotions);
   const now = new Date().getTime(); // sunucu bileşeni: istek başına bir kez
 
   const orderSeries = data.series30.map((s) => s.count);
@@ -56,9 +53,14 @@ export default async function AdminPage({ searchParams }: Props) {
           <WorkQueue counts={work} orders={data.queue} now={now} />
         </div>
         <OtherWork rows={[
+          // Para işleri önce; nadir olan "sonucu belirsiz iade" yalnız varsa görünür
+          { label: "Sonucu belirsiz iade (PayTR'da kontrol et)", zero: "", count: work.uncertainRefunds, hideZero: true,
+            href: work.uncertainRefundOrderId ? `/siparisler/${work.uncertainRefundOrderId}?from=admin` : "/admin/siparisler" },
+          { label: "İptal edildi, ücreti iade edilmedi", zero: "İadesi bekleyen iptal yok", count: work.unrefundedCancels, href: "/admin/siparisler?status=CANCELLED" },
+          { label: "Onay bekleyen yorum", zero: "Onay bekleyen yorum yok", count: work.pendingReviews, href: "/admin/yorumlar" },
           { label: "Cevap bekleyen soru", zero: "Cevap bekleyen soru yok", count: work.unansweredQuestions, href: "/admin/soru-cevap" },
-          { label: "Süresi dolan ya da dolacak kupon", zero: "Süresi dolacak kupon yok", count: coupons.length, href: "/admin/indirim" },
-          { label: "Görseli olmayan satıştaki ürün", zero: "Tüm ürünlerin görseli var", count: noImageActive, href: "/admin/urunler?durum=aktif" },
+          { label: "Süresi dolan ya da 7 gün içinde dolacak indirim", zero: "Süresi dolacak indirim yok", count: expiring.length, href: "/admin/indirim" },
+          { label: "Görseli olmayan satıştaki ürün", zero: "Tüm ürünlerin görseli var", count: data.activeWithoutImage, href: "/admin/urunler?durum=aktif" },
         ]} />
       </div>
 
@@ -91,19 +93,13 @@ export default async function AdminPage({ searchParams }: Props) {
               <span><span className="inline-block w-3 h-3 bg-accent/60 rounded-sm align-middle" /> Sipariş</span>
             </div>
           </div>
-          <TopProducts items={data.topProducts} />
+          <div className="flex flex-col gap-4">
+            <TopProducts items={data.topProducts} />
+            <PromotionsCard promotions={data.promotions} expiring={expiring} />
+            {aiEnabled && <AiActivityCard ai={data.ai} />}
+          </div>
         </div>
       </section>
-
-      {/* Mağaza durumu */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-        <RecentActivity orders={data.recent} />
-        <MarketingCard campaigns={data.campaigns} coupons={coupons} />
-        <div className="flex flex-col gap-4">
-          <AttentionCard products={data.attention} />
-          {aiEnabled && <AiActivityCard ai={data.ai} />}
-        </div>
-      </div>
     </div>
   );
 }

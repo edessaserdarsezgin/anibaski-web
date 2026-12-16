@@ -11,6 +11,13 @@ export type AdminWorkCounts = {
   SHIPPED: number;
   CANCEL_REQUESTED: number;
   unansweredQuestions: number;
+  /** Yayın için onay bekleyen ürün yorumu. */
+  pendingReviews: number;
+  /** Kartla ödenmiş, iptal edilmiş ama hiç iade yapılmamış sipariş. */
+  unrefundedCancels: number;
+  /** PayTR cevabı alınamamış, kontrol bekleyen iadeler (+ ilkinin siparişi, tek tıkla açmak için). */
+  uncertainRefunds: number;
+  uncertainRefundOrderId: string | null;
 };
 
 export async function getAdminWorkCounts(): Promise<AdminWorkCounts> {
@@ -19,12 +26,16 @@ export async function getAdminWorkCounts(): Promise<AdminWorkCounts> {
     db.from("orders").select("id", { count: "exact", head: true })
       .eq("status", s).or(COMPLETED_ORDER_FILTER);
 
-  const [p, pr, sh, cr, q] = await Promise.all([
+  const [p, pr, sh, cr, q, rv, uc, ur] = await Promise.all([
     statusCount("PENDING"),
     statusCount("PREPARING"),
     statusCount("SHIPPED"),
     statusCount("CANCEL_REQUESTED"),
     db.from("product_questions").select("id", { count: "exact", head: true }).is("answer", null),
+    db.from("product_reviews").select("id", { count: "exact", head: true }).eq("isApproved", false),
+    db.from("orders").select("id", { count: "exact", head: true })
+      .eq("status", "CANCELLED").eq("paymentMethod", "credit_card").eq("paymentStatus", "paid").eq("refunded_amount", 0),
+    db.from("order_refunds").select("order_id", { count: "exact" }).eq("status", "pending").order("created_at").limit(1),
   ]);
 
   return {
@@ -33,5 +44,9 @@ export async function getAdminWorkCounts(): Promise<AdminWorkCounts> {
     SHIPPED: sh.count ?? 0,
     CANCEL_REQUESTED: cr.count ?? 0,
     unansweredQuestions: q.count ?? 0,
+    pendingReviews: rv.count ?? 0,
+    unrefundedCancels: uc.count ?? 0,
+    uncertainRefunds: ur.count ?? 0,
+    uncertainRefundOrderId: (ur.data?.[0]?.order_id as string | undefined) ?? null,
   };
 }
