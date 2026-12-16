@@ -1,5 +1,7 @@
 import { pageMetadata } from "@/lib/seo";
 import { getCompanyInfo, sellerForContracts } from "@/lib/company";
+import { brandOwnerLine } from "@/lib/brandOwner";
+import { getShippingSettings } from "@/lib/shipping";
 
 export function generateMetadata() {
   return pageMetadata("/politikalar/mesafeli-satis-sozlesmesi");
@@ -7,7 +9,8 @@ export function generateMetadata() {
 
 export default async function MesafeliSatisSozlesmesiPage() {
   // Satıcı bilgisi admin "Firma Bilgileri"nden — ödeme sayfasındaki sözleşmeyle aynı kaynak.
-  const seller = sellerForContracts(await getCompanyInfo());
+  const [company, shipping] = await Promise.all([getCompanyInfo(), getShippingSettings()]);
+  const seller = sellerForContracts(company);
   return (
     <article>
       <h1>Mesafeli Satış Sözleşmesi</h1>
@@ -19,7 +22,8 @@ export default async function MesafeliSatisSozlesmesiPage() {
         <strong>Adres:</strong> {seller.address}<br />
         <strong>E-posta:</strong> {seller.email}<br />
         {seller.phone && <><strong>Telefon:</strong> {seller.phone}<br /></>}
-        <strong>Vergi Dairesi / No:</strong> {seller.taxOffice} / {seller.taxNo}
+        <strong>Vergi Dairesi / No:</strong> {seller.taxOffice} / {seller.taxNo}<br />
+        {brandOwnerLine(seller)}
       </p>
       <p>
         <strong>Alıcı:</strong> Sipariş sırasında sisteme kayıtlı ad/soyad ve adres bilgilerini kullanan müşteri.
@@ -43,8 +47,8 @@ export default async function MesafeliSatisSozlesmesiPage() {
       <h2>MADDE 4 — TESLİMAT</h2>
       <ul>
         <li>Teslimat adresi olarak Alıcı&apos;nın sipariş sırasında belirttiği adres esas alınır.</li>
-        <li>Kişiye özel ürünlerin hazırlanma süresi <strong>2–5 iş günü</strong>dür.</li>
-        <li>Kargo süresi seçilen kargo firmasına göre <strong>1–3 iş günü</strong>dür.</li>
+        <li>Kişiye özel ürünlerin hazırlanma süresi <strong>{shipping.productionTime}</strong>dür.</li>
+        <li>Kargo süresi seçilen kargo firmasına göre <strong>{shipping.shippingTime}</strong>dür.</li>
         <li>Stok dışı ya da beklenmedik durumlarda Alıcı bilgilendirilir.</li>
         <li>Teslimat riski kargoya teslimle birlikte Alıcı&apos;ya geçer.</li>
       </ul>

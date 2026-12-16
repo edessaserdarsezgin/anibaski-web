@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { getNavCategories } from "@/lib/catalog";
+import { getCompanyInfo } from "@/lib/company";
+import { brandOwnerLine } from "@/lib/brandOwner";
+import { displayPhone } from "@/lib/phone";
 
 // Footer'da elle seçilmiş kategori linkleri; kategori pasifse link gizlenir.
 const FOOTER_CATEGORIES = [
@@ -10,7 +13,8 @@ const FOOTER_CATEGORIES = [
 ];
 
 export default async function Footer() {
-  const activeSlugs = new Set((await getNavCategories()).map((c) => c.slug));
+  const [navCats, company] = await Promise.all([getNavCategories(), getCompanyInfo()]);
+  const activeSlugs = new Set(navCats.map((c) => c.slug));
   return (
     <footer className="mt-auto border-t border-border bg-bg pb-16 md:pb-0">
       <div className="max-w-7xl mx-auto px-8 py-12">
@@ -53,8 +57,12 @@ export default async function Footer() {
             </ul>
           </div>
         </div>
-        <div className="mt-8 pt-6 border-t border-border text-center text-xs text-text-light">
-          &copy; 2026 AnıBaskı. Tüm hakları saklıdır.
+        <div className="mt-8 pt-6 border-t border-border text-center text-xs text-text-light space-y-1.5">
+          <p>{brandOwnerLine(company)}</p>
+          <address className="not-italic">
+            {[company.address, company.phone && displayPhone(company.phone), company.email].filter(Boolean).join(" · ")}
+          </address>
+          <p>&copy; 2026 AnıBaskı. Tüm hakları saklıdır.</p>
         </div>
       </div>
     </footer>

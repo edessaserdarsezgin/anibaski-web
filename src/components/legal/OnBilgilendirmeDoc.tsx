@@ -1,5 +1,6 @@
 import { LegalDocProps } from "./types";
 import { CaymaIstisnaListesi } from "./shared";
+import { brandOwnerLine } from "@/lib/brandOwner";
 
 export default function OnBilgilendirmeDoc({
   buyer, items, subtotal, shippingFee, discountCode, discountAmount, total, date, orderNumber, seller,
@@ -32,6 +33,7 @@ export default function OnBilgilendirmeDoc({
           ))}
         </tbody>
       </table>
+      <p className="text-xs text-text-light">{brandOwnerLine(seller)}</p>
 
       <h3 className="font-semibold border-b border-border pb-1">2. ALICI BİLGİLERİ</h3>
       <table className="w-full text-sm">

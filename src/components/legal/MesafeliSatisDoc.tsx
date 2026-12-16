@@ -1,5 +1,6 @@
 import { LegalDocProps } from "./types";
 import { CaymaIstisnaListesi } from "./shared";
+import { brandOwnerLine } from "@/lib/brandOwner";
 
 export default function MesafeliSatisDoc({
   buyer, items, subtotal, shippingFee, discountCode, discountAmount, total, date, orderNumber, seller,
@@ -27,7 +28,8 @@ export default function MesafeliSatisDoc({
               {seller.name} · {seller.address}<br />
               {seller.email} · {seller.phone}<br />
               Vergi Dairesi: {seller.taxOffice} · Vergi No: {seller.taxNo}<br />
-              Ticaret Sicil No: {seller.tradeRegistryNo} · MERSİS: {seller.mersisNo}
+              Ticaret Sicil No: {seller.tradeRegistryNo} · MERSİS: {seller.mersisNo}<br />
+              {brandOwnerLine(seller)}
             </td>
           </tr>
           <tr>

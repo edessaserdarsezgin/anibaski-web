@@ -59,3 +59,4 @@ export function sellerForContracts(info: CompanyInfo): CompanyInfo {
   const phone = info.contractPhone === "landline" && info.landline ? info.landline : info.phone;
   return { ...info, phone };
 }
+

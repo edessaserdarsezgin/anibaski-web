@@ -157,7 +157,7 @@ export default async function HomePage() {
               {[
                 { num: "1", title: "Fotoğrafını Yükle", desc: "Telefonundan ya da bilgisayarından istediğin fotoğrafı saniyeler içinde yükle." },
                 { num: "2", title: "Ürünü Özelleştir", desc: "Boyut, kağıt kalitesi ve çerçeve seçeneklerini dilediğince belirle." },
-                { num: "3", title: "Kapında Olsun", desc: "2–5 iş günü içinde özenle paketlenmiş ürününü teslim alırsın." },
+                { num: "3", title: "Kapında Olsun", desc: `Ürünün ${shippingSettings?.productionTime ?? "2–3 iş günü"} içinde hazırlanır, ${shippingSettings?.shippingTime ?? "1–3 iş günü"} içinde özenle paketlenmiş olarak kapında.` },
               ].map((s) => (
                 <div key={s.num} className="flex flex-col items-center text-center px-8 gap-5 relative z-10">
                   <div className="w-[5.5rem] h-[5.5rem] rounded-full bg-bg border border-border flex items-center justify-center">
