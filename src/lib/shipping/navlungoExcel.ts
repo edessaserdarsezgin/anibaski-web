@@ -80,14 +80,54 @@ function rowXml(n: number, cells: Cell[]): string {
   return `<row r="${n}">${cs}</row>`;
 }
 
-/** Şablonla aynı düzende .xlsx (sayfa "Posts", 1. satır başlık, 2. satır açıklama, veri 3. satırdan). */
-export async function buildNavlungoXlsx(rows: Cell[][]): Promise<Uint8Array> {
-  const sheetRows = [rowXml(1, [...NAVLUNGO_HEADERS]), rowXml(2, HINT_ROW), ...rows.map((r, i) => rowXml(i + 3, r))].join("");
+/** Tek sayfalık .xlsx (satırlar başlık dahil, 1. satırdan itibaren). */
+async function buildXlsx(sheetName: string, rows: Cell[][]): Promise<Uint8Array> {
+  const sheetRows = rows.map((r, i) => rowXml(i + 1, r)).join("");
   const zip = new JSZip();
   zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`);
   zip.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
-  zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Posts" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+  zip.file("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`);
   zip.file("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`);
   zip.file("xl/worksheets/sheet1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>`);
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+}
+
+/** Gönderi şablonu düzeninde .xlsx (sayfa "Posts", 1. satır başlık, 2. satır açıklama, veri 3. satırdan). */
+export function buildNavlungoXlsx(rows: Cell[][]): Promise<Uint8Array> {
+  return buildXlsx("Posts", [[...NAVLUNGO_HEADERS], HINT_ROW, ...rows]);
+}
+
+// ─── Adres defteri şablonu ("Domestic-recipient-locations") ─────────────
+// Navlungo'da gönderi açarken alıcı kayıtlı adreslerden seçilir; yeni alıcılar önce bununla yüklenir.
+
+export const NAVLUNGO_ADDRESS_HEADERS = [
+  "Alıcı Adı", "Alıcı Telefonu Ülke Kodu", "Alıcı Telefonu", "Alıcı E-Postası",
+  "Alıcı Ülkesi", "Alıcı İli", "Alıcı İlçesi", "Alıcı Adresi",
+] as const;
+
+/** "altındağ" → "Altındağ", "KEÇİÖREN" → "Keçiören" (Türkçe harf kurallarıyla). */
+export function trTitle(s: string): string {
+  return s.trim().toLocaleLowerCase("tr-TR").split(/\s+/)
+    .map((w) => w.charAt(0).toLocaleUpperCase("tr-TR") + w.slice(1)).join(" ");
+}
+
+export type AddressInput = { fullName: string; phone: string; address: string; city: string; district: string; city_code: string | null };
+
+export function navlungoAddressRow(a: AddressInput, email: string | null): { cells: Cell[]; warnings: string[] } {
+  const phone = normalizePhone(a.phone);
+  const warnings: string[] = [];
+  if (!/^5\d{9}$/.test(phone)) warnings.push(a.phone?.trim() ? `Telefon cep numarası değil: "${a.phone}"` : "Telefon yok");
+  if (!a.district?.trim()) warnings.push("İlçe yok");
+  return {
+    cells: [
+      a.fullName.trim(), "+90", phone, email ?? "", "Türkiye",
+      cityNameFromCode(a.city_code) ?? trTitle(a.city), trTitle(a.district), a.address.trim(),
+    ],
+    warnings,
+  };
+}
+
+/** Adres şablonu düzeninde .xlsx (sayfa "Locations", 1. satır başlık, veri 2. satırdan). */
+export function buildNavlungoAddressXlsx(rows: Cell[][]): Promise<Uint8Array> {
+  return buildXlsx("Locations", [[...NAVLUNGO_ADDRESS_HEADERS], ...rows]);
 }
