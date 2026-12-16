@@ -210,16 +210,19 @@ export function PromotionsCard({ promotions, expiring }: {
   );
 }
 
-export function LeastSold({ items }: { items: { name: string; slug: string; orderCount: number }[] }) {
+export function LeastSold({ data }: { data: { items: { name: string; slug: string; quantity: number }[]; unsold: number } }) {
   return (
     <div className="bg-white rounded-2xl border border-border p-6">
-      <h2 className="font-serif text-lg text-text mb-4">En Az Satanlar</h2>
-      {!items.length ? <p className="text-sm text-text-light">Veri yok.</p> : (
+      <h2 className="font-serif text-lg text-text mb-4">En Az Satanlar <span className="text-xs font-normal text-text-light">· seçili dönem</span></h2>
+      {data.unsold > 0 && (
+        <p className="text-sm text-text-light mb-3">Satıştaki <span className="font-semibold text-text">{data.unsold}</span> ürün bu dönemde hiç satılmadı.</p>
+      )}
+      {!data.items.length ? <p className="text-sm text-text-light">Veri yok.</p> : (
         <ul className="flex flex-col gap-3">
-          {items.map((p) => (
+          {data.items.map((p) => (
             <li key={p.slug} className="flex items-center justify-between gap-3">
               <span className="text-sm text-text truncate">{p.name}</span>
-              <span className="text-sm text-text-light whitespace-nowrap">{p.orderCount} sipariş</span>
+              <span className="text-sm text-text-light whitespace-nowrap">{p.quantity} adet</span>
             </li>
           ))}
         </ul>

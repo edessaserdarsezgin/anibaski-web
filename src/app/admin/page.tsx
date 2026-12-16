@@ -70,7 +70,7 @@ export default async function AdminPage({ searchParams }: Props) {
           <h2 id="sales-title" className="font-serif text-xl text-text">Satışlar</h2>
           <DonemSecici active={donem} />
         </div>
-        <div className={`grid grid-cols-2 gap-4 ${aiEnabled ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+        <div className={`grid grid-cols-2 gap-4 ${aiEnabled ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
           <StatCard label="Sipariş" value={String(kpi.count)} delta={kpi.countDelta} series={orderSeries} />
           <StatCard label="Ciro" value={tl(kpi.revenue)} delta={kpi.revenueDelta} series={revenueSeries}
             note={data.refunds.count > 0 && (
@@ -78,10 +78,14 @@ export default async function AdminPage({ searchParams }: Props) {
                 <span className="text-red-700 font-semibold">İadeler −{tl(data.refunds.total)}</span> · Net {tl(kpi.revenue - data.refunds.total)}
               </Link>
             )} />
-          <div className={aiEnabled ? "" : "col-span-2 lg:col-span-1"}>
-            <StatCard label="Ortalama sepet" value={tl(kpi.avg)} delta={kpi.avgDelta} series={avgBasketSeries} />
-          </div>
-          {aiEnabled && <StatCard label="AI işlem" value={String(data.ai.total)} />}
+          <StatCard label="Ortalama sepet" value={tl(kpi.avg)} delta={kpi.avgDelta} series={avgBasketSeries} />
+          <StatCard label="İptal edilen" value={String(kpi.cancelled.count)}
+            note={kpi.cancelled.count > 0 ? (
+              <Link href="/admin/siparisler?status=CANCELLED" className="hover:text-text">
+                {tl(kpi.cancelled.total)} · oran %{Math.round(kpi.cancelled.rate * 100)}
+              </Link>
+            ) : "Bu dönemde iptal yok"} />
+          {aiEnabled && <div className="col-span-2 lg:col-span-1"><StatCard label="AI işlem" value={String(data.ai.total)} /></div>}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">

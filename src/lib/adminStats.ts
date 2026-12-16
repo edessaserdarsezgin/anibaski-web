@@ -3,7 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchRefunds } from "@/lib/reports";
 import { COMPLETED_ORDER_FILTER } from "@/lib/adminWork";
-import { isCountedSale, isFulfilledSale } from "@/lib/saleRules";
+import { isCancelledOrder, isCountedSale, isFulfilledSale, isRealOrder, type SaleLike } from "@/lib/saleRules";
 
 export type Donem = "gun" | "hafta" | "ay" | "tum";
 
@@ -41,13 +41,13 @@ type OrderRow = {
   paymentStatus: string | null;
   status: string | null;
 };
-type CampaignRow = { title: string; coupon_code: string | null };
 type JobRow = { tool: string | null; status: string };
 type GrantRow = { amount: number | string; source: string };
 
 export type StatsData = {
-  orders: OrderRow[];     // yalnız tamamlanmış (cod ∨ paid)
-  campaigns: CampaignRow[];
+  orders: OrderRow[];     // yalnız satış sayılanlar (isCountedSale)
+  cancellations: Cancellations;
+  refunds: { total: number; count: number };
   jobs: JobRow[];
   grants: GrantRow[];
 };
@@ -63,35 +63,39 @@ export async function fetchAdminStats(fromIso: string | null): Promise<StatsData
     jobsQ = jobsQ.gte("createdAt", fromIso);
     grantsQ = grantsQ.gte("createdAt", fromIso);
   }
-  const [{ data: ordersRaw }, { data: campaigns }, { data: jobs }, { data: grants }] = await Promise.all([
+  const [{ data: ordersRaw }, { data: jobs }, { data: grants }, refunds] = await Promise.all([
     ordersQ,
-    db.from("campaigns").select("title, coupon_code"),
     jobsQ,
     grantsQ,
+    fetchRefunds(fromIso),
   ]);
-  const orders = (ordersRaw ?? []).filter((o: OrderRow) => isCountedSale(o));
+  const raw = (ordersRaw ?? []) as OrderRow[];
   return {
-    orders,
-    campaigns: (campaigns ?? []) as CampaignRow[],
+    orders: raw.filter(isCountedSale),
+    cancellations: aggregateCancellations(raw),
+    refunds: { total: refunds.reduce((s, r) => s + r.amount, 0), count: refunds.length },
     jobs: (jobs ?? []) as JobRow[],
     grants: (grants ?? []) as GrantRow[],
   };
 }
 
+/** İndirim kullanımı: kodlu indirimler kod başına; kodsuz sepet indirimleri tek satırda (code: null). */
 export function aggregateCoupons(orders: OrderRow[]) {
-  const map = new Map<string, { code: string; count: number; discount: number }>();
+  const map = new Map<string | null, { code: string | null; count: number; discount: number }>();
   for (const o of orders) {
-    if (!o.discountCode) continue;
-    const e = map.get(o.discountCode) ?? { code: o.discountCode, count: 0, discount: 0 };
+    if (num(o.discountAmount) <= 0) continue;
+    const key = o.discountCode || null;
+    const e = map.get(key) ?? { code: key, count: 0, discount: 0 };
     e.count += 1;
     e.discount += num(o.discountAmount);
-    map.set(o.discountCode, e);
+    map.set(key, e);
   }
   return [...map.values()].sort((a, b) => b.count - a.count);
 }
 
 export function aggregateDiscount(orders: OrderRow[]) {
-  const discounted = orders.filter((o) => o.discountCode && num(o.discountAmount) > 0);
+  // Kodlu ya da kodsuz (sepet eşikli) — siparişe düşülen her indirim
+  const discounted = orders.filter((o) => num(o.discountAmount) > 0);
   const totalDiscount = discounted.reduce((s, o) => s + num(o.discountAmount), 0);
   const revenue = orders.reduce((s, o) => s + num(o.total), 0);
   return {
@@ -112,19 +116,17 @@ export function aggregateSource(orders: OrderRow[]) {
   return { guided: build("guided"), direct: build("direct") };
 }
 
-export function aggregateCampaigns(orders: OrderRow[], campaigns: CampaignRow[]) {
-  const couponAgg = new Map<string, { count: number; discount: number }>();
-  for (const o of orders) {
-    if (!o.discountCode) continue;
-    const e = couponAgg.get(o.discountCode) ?? { count: 0, discount: 0 };
-    e.count += 1;
-    e.discount += num(o.discountAmount);
-    couponAgg.set(o.discountCode, e);
-  }
-  return campaigns.map((c) => {
-    const u = c.coupon_code ? couponAgg.get(c.coupon_code) : undefined;
-    return { title: c.title, couponCode: c.coupon_code, count: u?.count ?? 0, discount: u?.discount ?? 0 };
-  });
+export type Cancellations = { count: number; total: number; rate: number };
+
+/** Dönemde iptal edilen gerçek siparişler: adet, tutar ve gerçek siparişlere oranı. */
+export function aggregateCancellations(orders: (SaleLike & { total: number | string })[]): Cancellations {
+  const real = orders.filter(isRealOrder);
+  const cancelled = real.filter(isCancelledOrder);
+  return {
+    count: cancelled.length,
+    total: cancelled.reduce((s, o) => s + num(o.total), 0),
+    rate: real.length ? cancelled.length / real.length : 0,
+  };
 }
 
 export function aggregateAi(jobs: JobRow[], grants: GrantRow[]) {
@@ -254,7 +256,7 @@ export async function fetchDashboardData(fromIso: string | null, prevFromIso: st
 
 // ─── Ürün hareketi (İstatistik sayfası) ────────────────────────────────
 export type ProductInsights = {
-  leastSold: { name: string; slug: string; orderCount: number }[];
+  leastSold: { items: { name: string; slug: string; quantity: number }[]; unsold: number };
   trending: { name: string; quantity: number }[];
   reprint: { total: number; reasons: { reason: string; count: number }[]; rate: number };
   aiFunnel: { studioUsers: number; converted: number; conversion: number | null; byTool: { tool: string; count: number }[] };
@@ -266,31 +268,40 @@ export async function fetchProductInsights(fromIso: string | null): Promise<Prod
   const seven = new Date(); seven.setDate(seven.getDate() - 7);
   const sinceIso = fromIso ?? thirty.toISOString();
 
-  let paidQ = db.from("orders").select(`"userId", "paymentMethod", "paymentStatus", status`).neq("type", "reprint");
-  if (fromIso) paidQ = paidQ.gte("createdAt", fromIso);
+  // Hepsi seçili döneme bağlı ("tüm" → filtresiz)
+  let paidQ = db.from("orders").select(`"userId", "paymentMethod", "paymentStatus", status`).eq("type", "sale");
+  let periodItemsQ = db.from("order_items").select(`"productId", quantity, order:orders!inner(type, status, "paymentMethod", "paymentStatus")`).eq("order.type", "sale");
+  let reprintQ = db.from("orders").select(`"reprintReason"`).eq("type", "reprint");
+  if (fromIso) {
+    paidQ = paidQ.gte("createdAt", fromIso);
+    periodItemsQ = periodItemsQ.gte("order.createdAt", fromIso);
+    reprintQ = reprintQ.gte("createdAt", fromIso);
+  }
 
   const [
-    { data: leastSoldRaw }, { data: trendItems }, { data: reprintRows }, { count: saleCount },
+    { data: activeProducts }, { data: periodItems }, { data: trendItems }, { data: reprintRows },
     { data: jobs }, { data: periodOrders },
   ] = await Promise.all([
-    db.from("products_with_order_count").select(`name, slug, "orderCount"`).eq("isActive", true).order("orderCount", { ascending: true }).limit(5),
+    db.from("products").select("id, name, slug").eq("isActive", true),
+    periodItemsQ,
     db.from("order_items").select(`quantity, "unitPrice", product:products(name), order:orders!inner("createdAt", type, status, "paymentMethod", "paymentStatus")`).eq("order.type", "sale").gte("order.createdAt", seven.toISOString()),
-    db.from("orders").select(`"reprintReason"`).eq("type", "reprint"),
-    db.from("orders").select("id", { count: "exact", head: true }).eq("type", "sale"),
+    reprintQ,
     db.from("studio_jobs").select(`status, "userId", tool`).gte("createdAt", sinceIso),
     paidQ,
   ]);
+  const sales = ((periodOrders ?? []) as { userId: string | null; paymentMethod: string | null; paymentStatus: string | null; status: string | null }[])
+    .filter(isCountedSale);
 
   // AI Stüdyo → sipariş: studio kullanıcıları ∩ sipariş veren (tamamlanmış) kullanıcılar
-  const orderUserIds = new Set(
-    ((periodOrders ?? []) as { userId: string | null; paymentMethod: string | null; paymentStatus: string | null; status: string | null }[])
-      .filter(isCountedSale).map((o) => o.userId).filter(Boolean) as string[],
-  );
+  const orderUserIds = new Set(sales.map((o) => o.userId).filter(Boolean) as string[]);
 
   return {
-    leastSold: (leastSoldRaw ?? []) as { name: string; slug: string; orderCount: number }[],
+    leastSold: leastSoldProducts(
+      (activeProducts ?? []) as { id: string; name: string; slug: string }[],
+      (periodItems ?? []) as unknown as SoldItem[],
+    ),
     trending: trendingProducts((trendItems ?? []) as unknown as TopItem[]),
-    reprint: reprintStats((reprintRows ?? []) as { reprintReason: string | null }[], saleCount ?? 0),
+    reprint: reprintStats((reprintRows ?? []) as { reprintReason: string | null }[], sales.length),
     aiFunnel: aiFunnel((jobs ?? []) as unknown as JobRowFull[], orderUserIds),
   };
 }
@@ -307,6 +318,7 @@ export function aggregateKpis(current: DashOrder[], previous: DashOrder[]) {
   const delta = (c: number, p: number) => (p > 0 ? (c - p) / p : null);
   return {
     revenue, count, avg,
+    cancelled: aggregateCancellations(current),
     revenueDelta: delta(revenue, prevRevenue),
     countDelta: delta(count, prevCount),
     avgDelta: delta(avg, prevAvg),
@@ -368,6 +380,21 @@ export function trendingProducts(items: TopItem[]): { name: string; quantity: nu
     .map(([name, quantity]) => ({ name, quantity }))
     .sort((a, b) => b.quantity - a.quantity)
     .slice(0, 5);
+}
+
+type SoldItem = { productId: string | null; quantity: number; order: SaleLike | null };
+
+// En az satanlar: satıştaki ürünler, dönemde gerçekten satılan (iptal edilmemiş) adede göre artan ilk 5
+export function leastSoldProducts(products: { id: string; name: string; slug: string }[], items: SoldItem[]) {
+  const qty = new Map<string, number>();
+  for (const it of items) {
+    if (!it.productId || !it.order || !isFulfilledSale(it.order)) continue;
+    qty.set(it.productId, (qty.get(it.productId) ?? 0) + it.quantity);
+  }
+  const all = products
+    .map((p) => ({ name: p.name, slug: p.slug, quantity: qty.get(p.id) ?? 0 }))
+    .sort((a, b) => a.quantity - b.quantity || a.name.localeCompare(b.name, "tr"));
+  return { items: all.slice(0, 5), unsold: all.filter((p) => p.quantity === 0).length };
 }
 
 // Reprint istatistikleri: toplam + sebep dağılımı + satışa oran

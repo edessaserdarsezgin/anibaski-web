@@ -16,3 +16,13 @@ export function isCountedSale(o: SaleLike): boolean {
 export function isFulfilledSale(o: SaleLike): boolean {
   return isCountedSale(o) && o.status !== "CANCELLED";
 }
+
+/** Gerçek sipariş: ödemesi alınmış kart siparişi ya da (durumu ne olursa olsun) kapıda ödeme. Yarım kalan kart denemesi değildir. */
+export function isRealOrder(o: SaleLike): boolean {
+  return o.paymentMethod === "cod" || o.paymentStatus === "paid";
+}
+
+/** İptal edilen gerçek sipariş (yarım kalan kart denemesi iptal sayılmaz). */
+export function isCancelledOrder(o: SaleLike): boolean {
+  return isRealOrder(o) && o.status === "CANCELLED";
+}

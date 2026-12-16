@@ -1,10 +1,12 @@
 import { unstable_noStore as noStore } from "next/cache";
 import {
   parseDonem, donemToFromIso, fetchAdminStats,
-  aggregateCoupons, aggregateDiscount, aggregateSource, aggregateCampaigns, aggregateAi,
+  aggregateCoupons, aggregateDiscount, aggregateSource, aggregateAi,
   fetchProductInsights,
 } from "@/lib/adminStats";
 import { Trending, LeastSold, ReprintStats, AiFunnel } from "../_dashboard/cards";
+import Link from "next/link";
+import { isAiStudioEnabled } from "@/lib/aiStudio";
 import DonemSecici from "./DonemSecici";
 
 export const metadata = { title: "İstatistik | Admin" };
@@ -21,21 +23,22 @@ export default async function IstatistikPage({ searchParams }: Props) {
   const { donem: raw } = await searchParams;
   const donem = parseDonem(raw);
   const fromIso = donemToFromIso(donem);
-  const [data, insights] = await Promise.all([fetchAdminStats(fromIso), fetchProductInsights(fromIso)]);
+  const [data, insights, aiEnabled] = await Promise.all([fetchAdminStats(fromIso), fetchProductInsights(fromIso), isAiStudioEnabled()]);
 
   const coupons = aggregateCoupons(data.orders);
   const discount = aggregateDiscount(data.orders);
   const source = aggregateSource(data.orders);
-  const campaigns = aggregateCampaigns(data.orders, data.campaigns);
   const ai = aggregateAi(data.jobs, data.grants);
+  const revenue = data.orders.reduce((s, o) => s + Number(o.total), 0);
 
+  const { cancellations: cancel, refunds } = data;
   const cards = [
-    { label: "Kupon kullanımı", value: discount.discountedCount },
+    { label: "İndirimli sipariş", value: discount.discountedCount },
     { label: "Toplam indirim", value: tl(discount.totalDiscount) },
     { label: "İndirimli sipariş oranı", value: pct(discount.discountedRatio) },
-    { label: "AI işlem", value: ai.total },
-    { label: "AI başarı oranı", value: pct(ai.successRatio) },
-    { label: "Verilen kredi", value: ai.grantedTotal },
+    { label: "İptal edilen sipariş", value: cancel.count, note: cancel.count ? `${tl(cancel.total)} · oran ${pct(cancel.rate)}` : null, href: "/admin/siparisler?status=CANCELLED" },
+    { label: "İade edilen ücret", value: tl(refunds.total), note: refunds.count ? `${refunds.count} iade` : null, href: "/admin/raporlar" },
+    { label: "Net ciro", value: tl(revenue - refunds.total), note: refunds.total ? `Brüt ${tl(revenue)}` : null, href: "/admin/raporlar" },
   ];
 
   return (
@@ -47,41 +50,49 @@ export default async function IstatistikPage({ searchParams }: Props) {
 
       {/* Özet kartları */}
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
-        {cards.map((c) => (
-          <div key={c.label} className="bg-white rounded-2xl border border-border p-5">
-            <p className="text-xs text-text-light mb-1">{c.label}</p>
-            <p className="font-serif text-2xl text-text">{c.value}</p>
-          </div>
-        ))}
+        {cards.map((c) => {
+          const body = (
+            <>
+              <p className="text-xs text-text-light mb-1">{c.label}</p>
+              <p className="font-serif text-2xl text-text">{c.value}</p>
+              {c.note && <p className="text-xs text-text-light mt-1">{c.note}</p>}
+            </>
+          );
+          return c.href ? (
+            <Link key={c.label} href={c.href} className="bg-white rounded-2xl border border-border p-5 hover:border-primary/40 transition-colors">{body}</Link>
+          ) : (
+            <div key={c.label} className="bg-white rounded-2xl border border-border p-5">{body}</div>
+          );
+        })}
       </div>
 
       {/* Ürün hareketi (Genel Bakış'tan taşındı) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
         <Trending items={insights.trending} />
-        <LeastSold items={insights.leastSold} />
-        <ReprintStats stats={insights.reprint} />
-        <AiFunnel data={insights.aiFunnel} />
+        <LeastSold data={insights.leastSold} />
+        <div className={aiEnabled ? "" : "lg:col-span-2"}><ReprintStats stats={insights.reprint} /></div>
+        {aiEnabled && <AiFunnel data={insights.aiFunnel} />}
       </div>
 
       {/* Kupon kullanımı */}
       <section className="bg-white rounded-2xl border border-border overflow-hidden mb-6">
-        <h2 className="font-serif text-xl text-text px-6 pt-6 pb-4">Kupon Kullanımı</h2>
+        <h2 className="font-serif text-xl text-text px-6 pt-6 pb-4">İndirim Kullanımı</h2>
         {!coupons.length ? (
-          <p className="text-sm text-text-light px-6 pb-6">Bu dönemde kupon kullanılmadı.</p>
+          <p className="text-sm text-text-light px-6 pb-6">Bu dönemde indirimli sipariş yok.</p>
         ) : (
           <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-y border-border bg-bg text-text-light">
               <tr>
-                <th className="text-left px-6 py-3 font-semibold">Kod</th>
+                <th className="text-left px-6 py-3 font-semibold">İndirim kodu</th>
                 <th className="text-center px-4 py-3 font-semibold">Kullanım</th>
                 <th className="text-right px-6 py-3 font-semibold">Toplam İndirim</th>
               </tr>
             </thead>
             <tbody>
               {coupons.map((c) => (
-                <tr key={c.code} className="border-b border-border last:border-0">
-                  <td className="px-6 py-3 font-mono text-text">{c.code}</td>
+                <tr key={c.code ?? "auto"} className="border-b border-border last:border-0">
+                  <td className="px-6 py-3 text-text">{c.code ? <span className="font-mono">{c.code}</span> : "Kodsuz sepet indirimi"}</td>
                   <td className="px-4 py-3 text-center">{c.count}</td>
                   <td className="px-6 py-3 text-right font-semibold text-primary">{tl(c.discount)}</td>
                 </tr>
@@ -92,8 +103,8 @@ export default async function IstatistikPage({ searchParams }: Props) {
         )}
       </section>
 
-      {/* AI Stüdyo */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      {/* AI Stüdyo (kapalıyken gösterilmez) */}
+      {aiEnabled && <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <section className="bg-white rounded-2xl border border-border p-6">
           <h2 className="font-serif text-xl text-text mb-5">AI Stüdyo</h2>
           <dl className="grid grid-cols-2 gap-4">
@@ -135,7 +146,7 @@ export default async function IstatistikPage({ searchParams }: Props) {
           )}
           <p className="text-xs text-text-light mt-4">Tüm krediler (hoş geldin, sipariş, manuel) grant olarak tutulur.</p>
         </section>
-      </div>
+      </div>}
 
       {/* İndirim etkisi */}
       <section className="bg-white rounded-2xl border border-border p-6 mb-6">
@@ -145,38 +156,6 @@ export default async function IstatistikPage({ searchParams }: Props) {
           <div><dt className="text-xs text-text-light mb-1">İndirimli / toplam sipariş</dt><dd className="font-serif text-2xl text-text">{discount.discountedCount} / {discount.totalOrders}</dd></div>
           <div><dt className="text-xs text-text-light mb-1">İndirimin ciroya oranı</dt><dd className="font-serif text-2xl text-text">{pct(discount.revenueRatio)}</dd></div>
         </dl>
-      </section>
-
-      {/* Kampanya */}
-      <section className="bg-white rounded-2xl border border-border overflow-hidden mb-6">
-        <h2 className="font-serif text-xl text-text px-6 pt-6 pb-2">Kampanya</h2>
-        <p className="text-xs text-text-light px-6 pb-4">Rakamlar bağlı kupon üzerinden dolaylıdır; tıklama/dönüşüm takibi yok.</p>
-        {!campaigns.length ? (
-          <p className="text-sm text-text-light px-6 pb-6">Kampanya yok.</p>
-        ) : (
-          <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-y border-border bg-bg text-text-light">
-              <tr>
-                <th className="text-left px-6 py-3 font-semibold">Kampanya</th>
-                <th className="text-left px-4 py-3 font-semibold">Bağlı Kupon</th>
-                <th className="text-center px-4 py-3 font-semibold">Kullanım</th>
-                <th className="text-right px-6 py-3 font-semibold">İndirim</th>
-              </tr>
-            </thead>
-            <tbody>
-              {campaigns.map((c, i) => (
-                <tr key={i} className="border-b border-border last:border-0">
-                  <td className="px-6 py-3 text-text">{c.title}</td>
-                  <td className="px-4 py-3 font-mono text-text-light">{c.couponCode ?? <span className="text-text-light italic">kupon bağlı değil</span>}</td>
-                  <td className="px-4 py-3 text-center">{c.count}</td>
-                  <td className="px-6 py-3 text-right font-semibold text-primary">{tl(c.discount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
       </section>
 
       {/* Kaynak karşılaştırması (analytics'ten taşınan) */}

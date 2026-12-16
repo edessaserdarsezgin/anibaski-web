@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCountedSale, isFulfilledSale } from "./saleRules";
+import { isCancelledOrder, isCountedSale, isFulfilledSale, isRealOrder } from "./saleRules";
 
 const card = (paymentStatus: string, status = "PENDING") => ({ paymentMethod: "credit_card", paymentStatus, status });
 const cod = (status: string) => ({ paymentMethod: "cod", paymentStatus: "pending", status });
@@ -20,5 +20,13 @@ describe("satış kuralı", () => {
     expect(isFulfilledSale(card("paid", "CANCELLED"))).toBe(false);
     expect(isFulfilledSale(card("paid", "DELIVERED"))).toBe(true);
     expect(isFulfilledSale(cod("CANCELLED"))).toBe(false);
+  });
+  it("iptal: yalnız gerçek siparişler; yarım kalan kart denemesi sayılmaz", () => {
+    expect(isRealOrder(card("failed"))).toBe(false);
+    expect(isRealOrder(cod("CANCELLED"))).toBe(true);
+    expect(isCancelledOrder(card("paid", "CANCELLED"))).toBe(true);
+    expect(isCancelledOrder(cod("CANCELLED"))).toBe(true);
+    expect(isCancelledOrder(card("failed", "CANCELLED"))).toBe(false);
+    expect(isCancelledOrder(card("paid", "DELIVERED"))).toBe(false);
   });
 });
