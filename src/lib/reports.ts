@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { isCountedSale } from "@/lib/saleRules";
+import { orderVat, refundVat } from "@/lib/vat";
 
 export type ReportRange = { fromIso: string; toIso: string; fromDate: string; toDate: string };
 
@@ -30,22 +31,39 @@ const num = (v: number | string | null | undefined) => Number(v ?? 0);
 export type ReportOrder = {
   id: string; createdAt: string; status: string; total: number;
   paymentMethod: string | null; paymentStatus: string | null; customerName: string;
+  /** KDV hariç tutar ve KDV (satır oranları sipariş anında kopyalanmıştır). */
+  net: number; vat: number; vatByRate: { rate: number; net: number; vat: number }[];
 };
 export type ReportItem = { name: string; quantity: number; unitPrice: number; status: string };
 /** Başarılı iade — tarihi, paranın geri gittiği gün (sipariş günü değil). */
-export type ReportRefund = { id: string; orderId: string; at: string; amount: number; reason: string; customerName: string; authCode: string | null; refNum: string | null };
+export type ReportRefund = { id: string; orderId: string; at: string; amount: number; reason: string; customerName: string; authCode: string | null; refNum: string | null; vat: number };
 export type ReportData = { orders: ReportOrder[]; items: ReportItem[]; refunds: ReportRefund[] };
+
+/** Siparişin KDV hesabı için gereken alanlar (orders + order_items). */
+const VAT_FIELDS = `"shippingFee", "codFee", discount_amount, fee_vat_rate, vat_items:order_items(quantity, "unitPrice", vat_rate)`;
+type RawVat = {
+  shippingFee: number | string | null; codFee: number | string | null; discount_amount: number | string | null;
+  fee_vat_rate: number | string | null; vat_items: { quantity: number; unitPrice: number | string; vat_rate: number | string | null }[] | null;
+};
+// Oran boşsa (olmamalı: kolon varsayılanı 20) yasal genel oran
+const rateOf = (v: number | string | null) => (v == null ? 20 : Number(v));
+function vatOfRow(o: RawVat) {
+  return orderVat({
+    items: (o.vat_items ?? []).map((it) => ({ label: "", unitPrice: num(it.unitPrice), quantity: it.quantity, rate: rateOf(it.vat_rate) })),
+    discount: num(o.discount_amount), shippingFee: num(o.shippingFee), codFee: num(o.codFee), feeRate: rateOf(o.fee_vat_rate),
+  });
+}
 
 type RawRefund = {
   id: string; order_id: string; resolved_at: string; amount: number | string; reason: string; paytr_auth_code: string | null; paytr_ref_num: string | null;
-  order: { address: { fullName: string | null } | null; buyer: { fullName: string | null; email: string | null } | null } | null;
+  order: (RawVat & { address: { fullName: string | null } | null; buyer: { fullName: string | null; email: string | null } | null }) | null;
 };
 
 /** Aralıkta başarıyla sonuçlanan iadeler (raporlar + genel bakış ortak kaynağı). */
 export async function fetchRefunds(fromIso: string | null, toIso?: string): Promise<ReportRefund[]> {
   const db = createAdminClient();
   let q = db.from("order_refunds")
-    .select(`id, order_id, resolved_at, amount, reason, paytr_auth_code, paytr_ref_num, order:orders!inner(address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email))`)
+    .select(`id, order_id, resolved_at, amount, reason, paytr_auth_code, paytr_ref_num, order:orders!inner(${VAT_FIELDS}, address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email))`)
     .eq("status", "success")
     .order("resolved_at", { ascending: false });
   if (fromIso) q = q.gte("resolved_at", fromIso);
@@ -55,12 +73,13 @@ export async function fetchRefunds(fromIso: string | null, toIso?: string): Prom
     id: r.id, orderId: r.order_id, at: r.resolved_at, amount: num(r.amount), reason: r.reason,
     authCode: r.paytr_auth_code, refNum: r.paytr_ref_num,
     customerName: r.order?.address?.fullName || r.order?.buyer?.fullName || r.order?.buyer?.email || "—",
+    vat: r.order ? refundVat(num(r.amount), vatOfRow(r.order)) : 0,
   }));
 }
 
 const CANCELLED = new Set(["CANCELLED", "CANCEL_REQUESTED"]);
 
-type RawOrder = {
+type RawOrder = RawVat & {
   id: string; createdAt: string; status: string; total: number | string;
   paymentMethod: string | null; paymentStatus: string | null;
   address: { fullName: string | null } | null;
@@ -72,7 +91,7 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
   const db = createAdminClient();
   const [{ data: ordersRaw }, { data: itemsRaw }, refunds] = await Promise.all([
     db.from("orders")
-      .select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus", address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email)`)
+      .select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus", ${VAT_FIELDS}, address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email)`)
       .eq("type", "sale").gte("createdAt", r.fromIso).lte("createdAt", r.toIso)
       .order("createdAt", { ascending: false }),
     db.from("order_items")
@@ -82,11 +101,15 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
   ]);
   // Ödemesi tamamlanmamış/başarısız kart siparişi rapora hiç girmez (admin sipariş listesinde de gizli)
   const real = (o: { paymentMethod: string | null; paymentStatus: string | null }) => o.paymentMethod === "cod" || o.paymentStatus === "paid";
-  const orders: ReportOrder[] = ((ordersRaw ?? []) as unknown as RawOrder[]).filter(real).map((o) => ({
-    id: o.id, createdAt: o.createdAt, status: o.status, total: num(o.total),
-    paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
-    customerName: o.address?.fullName || o.buyer?.fullName || o.buyer?.email || "—",
-  }));
+  const orders: ReportOrder[] = ((ordersRaw ?? []) as unknown as RawOrder[]).filter(real).map((o) => {
+    const v = vatOfRow(o);
+    return {
+      id: o.id, createdAt: o.createdAt, status: o.status, total: num(o.total),
+      paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
+      customerName: o.address?.fullName || o.buyer?.fullName || o.buyer?.email || "—",
+      net: v.net, vat: v.vat, vatByRate: v.byRate,
+    };
+  });
   const items: ReportItem[] = ((itemsRaw ?? []) as unknown as RawItem[]).filter((it) => it.order && real(it.order)).map((it) => ({
     name: it.product?.name ?? "—", quantity: it.quantity, unitPrice: num(it.unitPrice),
     status: it.order?.status ?? "",
@@ -133,4 +156,42 @@ export function byProduct(items: ReportItem[]) {
     m.set(it.name, e);
   }
   return [...m.values()].sort((a, b) => b.revenue - a.revenue);
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export type VatMonth = { month: string; gross: number; net: number; vat: number; refund: number; refundVat: number; netVat: number };
+export type VatSummary = Omit<VatMonth, "month"> & { byRate: { rate: number; net: number; vat: number }[]; months: VatMonth[] };
+
+/**
+ * KDV özeti: ciroya giren siparişlerin KDV'si (sipariş günü) − iadelerin KDV'si (iade günü).
+ * Ay İstanbul saatine göre. Beyan için muhasebeciye referanstır; resmi rakam kesilen faturalardır.
+ */
+export function vatSummary(orders: ReportOrder[], refunds: ReportRefund[] = []): VatSummary {
+  const months = new Map<string, VatMonth>();
+  const month = (iso: string) => {
+    const k = istanbulDay(new Date(iso)).slice(0, 7);
+    let m = months.get(k);
+    if (!m) { m = { month: k, gross: 0, net: 0, vat: 0, refund: 0, refundVat: 0, netVat: 0 }; months.set(k, m); }
+    return m;
+  };
+  const rates = new Map<number, { rate: number; net: number; vat: number }>();
+  for (const o of orders.filter(isCountedSale)) {
+    const m = month(o.createdAt);
+    m.gross = r2(m.gross + o.total); m.net = r2(m.net + o.net); m.vat = r2(m.vat + o.vat);
+    for (const b of o.vatByRate) {
+      const e = rates.get(b.rate) ?? { rate: b.rate, net: 0, vat: 0 };
+      e.net = r2(e.net + b.net); e.vat = r2(e.vat + b.vat); rates.set(b.rate, e);
+    }
+  }
+  for (const r of refunds) {
+    const m = month(r.at);
+    m.refund = r2(m.refund + r.amount); m.refundVat = r2(m.refundVat + r.vat);
+  }
+  const list = [...months.values()].map((m) => ({ ...m, netVat: r2(m.vat - m.refundVat) })).sort((a, b) => b.month.localeCompare(a.month));
+  const sum = (k: keyof Omit<VatMonth, "month">) => r2(list.reduce((s, m) => s + m[k], 0));
+  return {
+    gross: sum("gross"), net: sum("net"), vat: sum("vat"), refund: sum("refund"), refundVat: sum("refundVat"), netVat: sum("netVat"),
+    byRate: [...rates.values()].sort((a, b) => b.rate - a.rate), months: list,
+  };
 }

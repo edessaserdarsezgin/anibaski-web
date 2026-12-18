@@ -1,22 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import VatRateSelect, { vatToField } from "../_shell/VatRateSelect";
 import CustomSelect from "@/components/ui/CustomSelect";
 import { slugify } from "@/lib/slug";
 import ImageField from "@/components/admin/ImageField";
 
-type Category = { id: string; name: string; slug: string; description: string | null; parentId: string | null; imageUrl?: string | null; show_on_home?: boolean; home_position?: number; sort_order?: number; is_active?: boolean; metaTitle?: string | null; metaDescription?: string | null; hero_image?: string | null; theme_color?: string | null; cta_label?: string | null; cta_href?: string | null };
+type Category = { id: string; name: string; slug: string; description: string | null; parentId: string | null; imageUrl?: string | null; show_on_home?: boolean; home_position?: number; sort_order?: number; is_active?: boolean; metaTitle?: string | null; metaDescription?: string | null; hero_image?: string | null; theme_color?: string | null; cta_label?: string | null; cta_href?: string | null; vat_rate?: number | string | null };
 
 export default function AdminKategorilerPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ name: "", slug: "", description: "", parentId: "", imageUrl: "", metaTitle: "", metaDescription: "", hero_image: "", theme_color: "", cta_label: "", cta_href: "" });
+  const [form, setForm] = useState({ name: "", slug: "", description: "", parentId: "", imageUrl: "", metaTitle: "", metaDescription: "", hero_image: "", theme_color: "", cta_label: "", cta_href: "", vat_rate: "" });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState({ name: "", slug: "", description: "", parentId: "", imageUrl: "", show_on_home: false, home_position: 0, metaTitle: "", metaDescription: "", hero_image: "", theme_color: "", cta_label: "", cta_href: "" });
+  const [editForm, setEditForm] = useState({ name: "", slug: "", description: "", parentId: "", imageUrl: "", show_on_home: false, home_position: 0, metaTitle: "", metaDescription: "", hero_image: "", theme_color: "", cta_label: "", cta_href: "", vat_rate: "" });
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
@@ -48,13 +49,13 @@ export default function AdminKategorilerPage() {
     const res = await fetch("/api/admin/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: form.name, slug: form.slug, description: form.description, parentId: form.parentId || null, imageUrl: form.imageUrl || null, metaTitle: form.metaTitle || null, metaDescription: form.metaDescription || null, hero_image: form.hero_image || null, theme_color: form.theme_color || null, cta_label: form.cta_label || null, cta_href: form.cta_href || null }),
+      body: JSON.stringify({ name: form.name, slug: form.slug, description: form.description, parentId: form.parentId || null, imageUrl: form.imageUrl || null, metaTitle: form.metaTitle || null, metaDescription: form.metaDescription || null, hero_image: form.hero_image || null, theme_color: form.theme_color || null, cta_label: form.cta_label || null, cta_href: form.cta_href || null, vat_rate: form.vat_rate || null }),
     });
     if (!res.ok) {
       const data = await res.json();
       setError(data.error ?? "Hata oluştu.");
     } else {
-      setForm({ name: "", slug: "", description: "", parentId: "", imageUrl: "", metaTitle: "", metaDescription: "", hero_image: "", theme_color: "", cta_label: "", cta_href: "" });
+      setForm({ name: "", slug: "", description: "", parentId: "", imageUrl: "", metaTitle: "", metaDescription: "", hero_image: "", theme_color: "", cta_label: "", cta_href: "", vat_rate: "" });
       await load();
     }
     setSaving(false);
@@ -62,14 +63,14 @@ export default function AdminKategorilerPage() {
 
   function startEdit(cat: Category) {
     setEditingId(cat.id);
-    setEditForm({ name: cat.name, slug: cat.slug, description: cat.description ?? "", parentId: cat.parentId ?? "", imageUrl: cat.imageUrl ?? "", show_on_home: cat.show_on_home ?? false, home_position: cat.home_position ?? 0, metaTitle: cat.metaTitle ?? "", metaDescription: cat.metaDescription ?? "", hero_image: cat.hero_image ?? "", theme_color: cat.theme_color ?? "", cta_label: cat.cta_label ?? "", cta_href: cat.cta_href ?? "" });
+    setEditForm({ name: cat.name, slug: cat.slug, description: cat.description ?? "", parentId: cat.parentId ?? "", imageUrl: cat.imageUrl ?? "", show_on_home: cat.show_on_home ?? false, home_position: cat.home_position ?? 0, metaTitle: cat.metaTitle ?? "", metaDescription: cat.metaDescription ?? "", hero_image: cat.hero_image ?? "", theme_color: cat.theme_color ?? "", cta_label: cat.cta_label ?? "", cta_href: cat.cta_href ?? "", vat_rate: vatToField(cat.vat_rate) });
   }
 
   async function handleUpdate(id: string) {
     await fetch("/api/admin/categories", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, name: editForm.name, slug: editForm.slug, description: editForm.description, parentId: editForm.parentId || null, imageUrl: editForm.imageUrl || null, show_on_home: editForm.show_on_home, home_position: editForm.home_position, metaTitle: editForm.metaTitle || null, metaDescription: editForm.metaDescription || null, hero_image: editForm.hero_image || null, theme_color: editForm.theme_color || null, cta_label: editForm.cta_label || null, cta_href: editForm.cta_href || null }),
+      body: JSON.stringify({ id, name: editForm.name, slug: editForm.slug, description: editForm.description, parentId: editForm.parentId || null, imageUrl: editForm.imageUrl || null, show_on_home: editForm.show_on_home, home_position: editForm.home_position, metaTitle: editForm.metaTitle || null, metaDescription: editForm.metaDescription || null, hero_image: editForm.hero_image || null, theme_color: editForm.theme_color || null, cta_label: editForm.cta_label || null, cta_href: editForm.cta_href || null, vat_rate: editForm.vat_rate || null }),
     });
     setEditingId(null);
     await load();
@@ -221,6 +222,8 @@ export default function AdminKategorilerPage() {
                 ...parents.map(p => ({ value: p.id, label: p.name })),
               ]}
             />
+            <VatRateSelect value={form.vat_rate} onChange={v => setForm(f => ({ ...f, vat_rate: v }))}
+              inheritLabel="KDV: üst kategoriden / genel orandan" className={inputCls} />
             {error && <p className="text-sm text-red-500 bg-red-50 border border-red-100 rounded-lg px-4 py-2">{error}</p>}
             <button type="submit" disabled={saving} className="py-2.5 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-sm font-semibold rounded-full transition-colors">
               {saving ? "Kaydediliyor..." : "Ekle"}
@@ -306,6 +309,8 @@ export default function AdminKategorilerPage() {
                             ...parents.filter(p => p.id !== cat.id).map(p => ({ value: p.id, label: p.name })),
                           ]}
                         />
+                        <VatRateSelect value={editForm.vat_rate} onChange={v => setEditForm(f => ({ ...f, vat_rate: v }))}
+                          inheritLabel="KDV: üst kategoriden / genel orandan" className={inputCls} />
                         <label className="flex items-center gap-2 text-sm text-text">
                           <input type="checkbox" checked={editForm.show_on_home}
                             onChange={e => setEditForm(f => ({ ...f, show_on_home: e.target.checked }))}

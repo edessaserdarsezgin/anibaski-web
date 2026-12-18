@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateTag } from "next/cache";
+import { parseVatRate } from "@/lib/vat";
 import { recordSlugChange } from "@/lib/slugHistory";
 import { deactivateOrphanProducts, reactivateMarkedProducts } from "@/lib/categoryCascade";
 
@@ -10,7 +11,7 @@ export async function GET() {
 
   const { data, error } = await admin.supabase
     .from("categories")
-    .select("id, name, slug, description, parentId, imageUrl, show_on_home, home_position, sort_order, is_active, metaTitle, metaDescription, hero_image, theme_color, cta_label, cta_href")
+    .select("id, name, slug, description, parentId, imageUrl, show_on_home, home_position, sort_order, is_active, metaTitle, metaDescription, hero_image, theme_color, cta_label, cta_href, vat_rate")
     .order("sort_order")
     .order("name");
 
@@ -22,7 +23,9 @@ export async function POST(req: NextRequest) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const { name, slug, description, parentId, imageUrl, metaTitle, metaDescription, hero_image, theme_color, cta_label, cta_href } = await req.json();
+  const { name, slug, description, parentId, imageUrl, metaTitle, metaDescription, hero_image, theme_color, cta_label, cta_href, vat_rate } = await req.json();
+  const vatRate = parseVatRate(vat_rate);
+  if (vatRate === undefined) return NextResponse.json({ error: "KDV oranı 0 ile 100 arasında olmalı." }, { status: 400 });
 
   // Yeni kategori, kendi seviyesinin (aynı üst kategori) en sonuna eklenir.
   const lastQuery = admin.supabase
@@ -35,7 +38,7 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await admin.supabase
     .from("categories")
-    .insert({ name, slug, description: description || null, parentId: parentId || null, imageUrl: imageUrl || null, metaTitle: metaTitle || null, metaDescription: metaDescription || null, hero_image: hero_image || null, theme_color: theme_color || null, cta_label: cta_label || null, cta_href: cta_href || null, sort_order: nextOrder })
+    .insert({ name, slug, description: description || null, parentId: parentId || null, imageUrl: imageUrl || null, metaTitle: metaTitle || null, metaDescription: metaDescription || null, hero_image: hero_image || null, theme_color: theme_color || null, cta_label: cta_label || null, cta_href: cta_href || null, vat_rate: vatRate, sort_order: nextOrder })
     .select()
     .single();
 
@@ -74,6 +77,11 @@ export async function PATCH(req: NextRequest) {
   if ("theme_color" in body) patch.theme_color = body.theme_color || null;
   if ("cta_label" in body) patch.cta_label = body.cta_label || null;
   if ("cta_href" in body) patch.cta_href = body.cta_href || null;
+  if ("vat_rate" in body) {
+    const r = parseVatRate(body.vat_rate);
+    if (r === undefined) return NextResponse.json({ error: "KDV oranı 0 ile 100 arasında olmalı." }, { status: 400 });
+    patch.vat_rate = r;
+  }
 
   const oldSlug = "slug" in body
     ? (await admin.supabase.from("categories").select("slug").eq("id", id).single()).data?.slug

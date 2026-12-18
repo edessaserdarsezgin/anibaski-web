@@ -43,6 +43,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       mockupTemplateUrl: original.mockupTemplateUrl,
       cod_allowed: original.cod_allowed,
       order_note: original.order_note,
+      vat_rate: original.vat_rate,
       isActive: false,
     })
     .select()

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseDiscountInput } from "@/lib/pricing";
 import { parseDimensionsInput } from "@/lib/shipping/desi";
+import { parseVatRate } from "@/lib/vat";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateTag } from "next/cache";
 import { recordSlugChange } from "@/lib/slugHistory";
@@ -51,6 +52,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (existing && existing.isActive !== isActive) updateData.deactivated_by_category = null;
   }
   if (typeof body.cod_allowed === "boolean") updateData.cod_allowed = body.cod_allowed;
+  if (body.vat_rate !== undefined) {
+    const r = parseVatRate(body.vat_rate);
+    if (r === undefined) return NextResponse.json({ error: "KDV oranı 0 ile 100 arasında olmalı." }, { status: 400 });
+    updateData.vat_rate = r;
+  }
   if (body.order_note !== undefined) updateData.order_note = typeof body.order_note === "string" && body.order_note.trim() ? body.order_note.trim() : null;
   if (typeof requiresPhotoUpload === "boolean") {
     updateData.requiresPhotoUpload = requiresPhotoUpload;

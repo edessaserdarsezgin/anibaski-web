@@ -8,6 +8,7 @@ import { cartPromoAmount, isDateValid } from "@/lib/promotionsCalc";
 import { codAvailability } from "@/lib/cod";
 import { isCreditPrint, creditsNeededFor, creditPrintProblem } from "@/lib/creditPrint";
 import { getCreditStatus, spendCredits } from "@/lib/studioCredits";
+import { loadVatResolver } from "@/lib/vatSettings";
 
 type IncomingItem = {
   productId: string;
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
   )];
 
   const [{ data: products }, { data: variants }] = await Promise.all([
-    adminDb.from("products").select('id, name, basePrice, "categoryId", discount_percent, discount_starts_at, discount_ends_at, isActive, cod_allowed, order_note').in("id", productIds),
+    adminDb.from("products").select('id, name, basePrice, "categoryId", discount_percent, discount_starts_at, discount_ends_at, isActive, cod_allowed, order_note, vat_rate').in("id", productIds),
     variantIds.length
       ? adminDb.from("product_variants").select("id, productId, priceAddon").in("id", variantIds)
       : Promise.resolve({ data: [] as { id: string; productId: string; priceAddon: number }[] }),
@@ -56,9 +57,9 @@ export async function POST(req: NextRequest) {
   const variantMap = new Map((variants ?? []).map((v) => [v.id, v]));
 
   // Katman A: aktif otomatik item indirimleri (ürün/kategori/tüm) — en iyisi kaleme uygulanır
-  const itemPromos = await getActiveItemPromotions();
+  const [itemPromos, vat] = await Promise.all([getActiveItemPromotions(), loadVatResolver()]);
 
-  const computedItems: { productId: string; categoryId: string | null; productName?: string; variantSelections: Record<string, unknown>; quantity: number; unitPrice: number; uploadedImages: string[] }[] = [];
+  const computedItems: { productId: string; categoryId: string | null; productName?: string; variantSelections: Record<string, unknown>; quantity: number; unitPrice: number; uploadedImages: string[]; vatRate: number }[] = [];
   for (const item of items) {
     const product = productMap.get(item.productId);
     const creditLine = isCreditPrint(item.productId);
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest) {
       computedItems.push({
         productId: item.productId, categoryId: null, productName: item.productName,
         variantSelections: {}, quantity: 1, unitPrice: 0, uploadedImages: item.uploadedImages ?? [],
+        vatRate: vat.rateFor(product.vat_rate, product.categoryId),
       });
       continue;
     }
@@ -96,6 +98,8 @@ export async function POST(req: NextRequest) {
       quantity,
       unitPrice,
       uploadedImages: item.uploadedImages ?? [],
+      // Oran sipariş anında satıra kopyalanır; sonradan değişse de bu siparişin dökümü değişmez
+      vatRate: vat.rateFor(product.vat_rate, categoryId),
     });
   }
 
@@ -175,6 +179,7 @@ export async function POST(req: NextRequest) {
       subtotal,
       shippingFee: baseShipping,
       codFee,
+      fee_vat_rate: vat.settings.feeVatRate,
       discount_code: validatedCouponCode,
       discount_amount: discountAmount > 0 ? discountAmount : null,
       total,
@@ -197,6 +202,7 @@ export async function POST(req: NextRequest) {
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       uploadedImages: item.uploadedImages,
+      vat_rate: item.vatRate,
     }))
   );
 

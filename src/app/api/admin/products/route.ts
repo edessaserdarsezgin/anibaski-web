@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseDiscountInput } from "@/lib/pricing";
 import { parseDimensionsInput } from "@/lib/shipping/desi";
+import { parseVatRate } from "@/lib/vat";
 import { requireAdmin } from "@/lib/auth";
 import { revalidateTag } from "next/cache";
 import { slugify } from "@/lib/slug";
@@ -31,10 +32,12 @@ export async function POST(req: NextRequest) {
     .from("categories").select("id").eq("slug", categorySlug).single();
 
   if (!category) return NextResponse.json({ error: "Kategori bulunamadı" }, { status: 400 });
+  const vatRate = parseVatRate(body.vat_rate);
+  if (vatRate === undefined) return NextResponse.json({ error: "KDV oranı 0 ile 100 arasında olmalı." }, { status: 400 });
 
   const { data: product, error: productError } = await admin.supabase
     .from("products")
-    .insert({ name, slug, description, basePrice, categoryId: category.id, images: imageUrls?.length ? imageUrls : [], requiresPhotoUpload: !!requiresPhotoUpload, photoCount: photoCount ?? 1, specs: specs ?? null, metaTitle: metaTitle || null, metaDescription: metaDescription || null, ...parseDiscountInput(body), ...parseDimensionsInput(body), is_featured: !!body.is_featured, cod_allowed: body.cod_allowed !== false, order_note: typeof body.order_note === "string" && body.order_note.trim() ? body.order_note.trim() : null, featured_position: Number.isFinite(Number(body.featured_position)) ? Number(body.featured_position) : 0 })
+    .insert({ name, slug, description, basePrice, categoryId: category.id, images: imageUrls?.length ? imageUrls : [], requiresPhotoUpload: !!requiresPhotoUpload, photoCount: photoCount ?? 1, specs: specs ?? null, metaTitle: metaTitle || null, metaDescription: metaDescription || null, ...parseDiscountInput(body), ...parseDimensionsInput(body), is_featured: !!body.is_featured, cod_allowed: body.cod_allowed !== false, order_note: typeof body.order_note === "string" && body.order_note.trim() ? body.order_note.trim() : null, featured_position: Number.isFinite(Number(body.featured_position)) ? Number(body.featured_position) : 0, vat_rate: vatRate })
     .select().single();
 
   if (productError) {

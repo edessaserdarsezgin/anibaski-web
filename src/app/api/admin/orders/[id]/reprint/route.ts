@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Seçili kalemleri orijinalden doğrula
   const { data: origItems } = await guard.supabase
     .from("order_items")
-    .select('id, "productId", "variantSelections", "unitPrice", "uploadedImages", quantity')
+    .select('id, "productId", "variantSelections", "unitPrice", "uploadedImages", quantity, vat_rate')
     .eq("orderId", id)
     .in("id", items.map((i) => i.orderItemId));
 
@@ -88,6 +88,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       quantity,
       unitPrice: it.unitPrice, // orijinal fiyat korunur (maliyet analizi); order.total=0
       uploadedImages: it.uploadedImages, // aynı stabil storage path'leri
+      vat_rate: it.vat_rate,
     }))
   );
 

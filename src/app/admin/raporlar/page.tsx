@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
-import { parseRange, fetchReportData, summarize, byStatus, byPayment, byProduct } from "@/lib/reports";
+import { parseRange, fetchReportData, summarize, byStatus, byPayment, byProduct, vatSummary } from "@/lib/reports";
 import DateRangePicker from "./DateRangePicker";
 import ReportActions from "./ReportActions";
 
 export const metadata = { title: "Satış Raporları | Admin" };
 
 const tl = (n: number) => `${n.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺`;
+const monthLabel = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
 const STATUS_TR: Record<string, string> = { PENDING: "Beklemede", PREPARING: "Hazırlanıyor", SHIPPED: "Kargoda", DELIVERED: "Teslim", CANCELLED: "İptal", CANCEL_REQUESTED: "İptal Talebi" };
 
@@ -21,6 +22,7 @@ export default async function RaporlarPage({ searchParams }: Props) {
   const statuses = byStatus(orders);
   const payments = byPayment(orders);
   const products = byProduct(items);
+  const vat = vatSummary(orders, refunds);
 
   const money = [
     { label: "Brüt satış", value: tl(s.revenue), note: `${s.count} ödenmiş sipariş` },
@@ -41,7 +43,7 @@ export default async function RaporlarPage({ searchParams }: Props) {
         <DateRangePicker from={range.fromDate} to={range.toDate} />
       </div>
       <p className="text-sm text-text-light mb-4">{fmtDate(range.fromIso)} – {fmtDate(range.toIso)} arası (ödenmiş satışlar).</p>
-      <div className="mb-8"><ReportActions orders={orders} products={products} refunds={refunds} range={range} /></div>
+      <div className="mb-8"><ReportActions orders={orders} products={products} refunds={refunds} vatMonths={vat.months} range={range} /></div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
         {money.map((c) => (
@@ -61,6 +63,53 @@ export default async function RaporlarPage({ searchParams }: Props) {
           </div>
         ))}
       </div>
+
+      <section className={`${box} overflow-hidden mb-8`}>
+        <h2 className="font-serif text-xl text-text px-6 pt-6 pb-1">KDV</h2>
+        <p className="text-xs text-text-light px-6 pb-4">
+          Fiyatlar KDV dahil; KDV sipariş anındaki oranlarla hesaplanır. Satış sipariş ayına, iade iade ayına yazılır.
+          Muhasebeciniz için ön bilgidir, resmi tutar kesilen faturalardır.
+        </p>
+        {!vat.months.length ? <p className="text-sm text-text-light px-6 pb-6">Bu aralıkta satış yok.</p> : (
+          <div className="overflow-x-auto"><table className="w-full text-sm tabular-nums">
+            <thead><tr className="text-left text-text-light border-t border-border">
+              <th className="px-6 py-3 font-medium">Ay</th>
+              <th className="px-6 py-3 font-medium text-right">KDV dahil satış</th>
+              <th className="px-6 py-3 font-medium text-right">KDV hariç</th>
+              <th className="px-6 py-3 font-medium text-right">KDV</th>
+              <th className="px-6 py-3 font-medium text-right">İadelerin KDV&apos;si</th>
+              <th className="px-6 py-3 font-medium text-right">Net KDV</th>
+            </tr></thead>
+            <tbody>
+              {vat.months.map((m) => (
+                <tr key={m.month} className="border-t border-border">
+                  <td className="px-6 py-2.5 text-text whitespace-nowrap">{monthLabel(m.month)}</td>
+                  <td className="px-6 py-2.5 text-right text-text">{tl(m.gross)}</td>
+                  <td className="px-6 py-2.5 text-right text-text">{tl(m.net)}</td>
+                  <td className="px-6 py-2.5 text-right text-text">{tl(m.vat)}</td>
+                  <td className="px-6 py-2.5 text-right text-red-700">{m.refundVat ? `−${tl(m.refundVat)}` : "—"}</td>
+                  <td className="px-6 py-2.5 text-right font-semibold text-text">{tl(m.netVat)}</td>
+                </tr>
+              ))}
+              {vat.months.length > 1 && (
+                <tr className="border-t border-border font-semibold">
+                  <td className="px-6 py-2.5 text-text">Toplam</td>
+                  <td className="px-6 py-2.5 text-right text-text">{tl(vat.gross)}</td>
+                  <td className="px-6 py-2.5 text-right text-text">{tl(vat.net)}</td>
+                  <td className="px-6 py-2.5 text-right text-text">{tl(vat.vat)}</td>
+                  <td className="px-6 py-2.5 text-right text-red-700">{vat.refundVat ? `−${tl(vat.refundVat)}` : "—"}</td>
+                  <td className="px-6 py-2.5 text-right text-text">{tl(vat.netVat)}</td>
+                </tr>
+              )}
+            </tbody>
+          </table></div>
+        )}
+        {vat.byRate.length > 1 && (
+          <p className="px-6 py-4 border-t border-border text-xs text-text-light">
+            Oran bazında: {vat.byRate.map((b) => `%${b.rate}: matrah ${tl(b.net)}, KDV ${tl(b.vat)}`).join(" · ")}
+          </p>
+        )}
+      </section>
 
       <div className="grid md:grid-cols-2 gap-6 mb-8">
         <section className={box}>

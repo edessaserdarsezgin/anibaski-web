@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import VatRateSelect from "../../_shell/VatRateSelect";
 import { useState, useRef, useEffect, KeyboardEvent } from "react";
 import { localInputToIso } from "@/lib/pricing";
 import CustomSelect from "@/components/ui/CustomSelect";
@@ -22,6 +23,7 @@ function move<T>(arr: T[], from: number, to: number): T[] {
 
 export default function YeniUrunPage() {
   const router = useRouter();
+  const [vatRate, setVatRate] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -161,6 +163,7 @@ export default function YeniUrunPage() {
       is_featured: form.get("is_featured") === "on",
       cod_allowed: form.get("cod_allowed") === "on",
       order_note: String(form.get("order_note") ?? "").trim() || null,
+      vat_rate: vatRate || null,
       ...dimensions,
     };
 
@@ -318,6 +321,11 @@ export default function YeniUrunPage() {
           Kapıda ödeme kabul edilir
           <span className="font-normal text-xs text-text-light">(kişiye özel/pahalı üründe kapatın)</span>
         </label>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-semibold text-text">KDV oranı</label>
+          <VatRateSelect value={vatRate} onChange={setVatRate} inheritLabel="Kategoriden / genel orandan al" className={inputCls} />
+          <p className="text-xs text-text-light">Fiyat KDV dahildir. Yalnız bu ürün farklı oranla satılıyorsa seçin.</p>
+        </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-text">Sipariş sonrası not <span className="font-normal text-xs text-text-light">(isteğe bağlı)</span></label>
           <textarea name="order_note" rows={2} className={`${inputCls} resize-none`} placeholder="Örn. Tasarımlarınız 2–3 saat içinde WhatsApp'tan gönderilecek." />
