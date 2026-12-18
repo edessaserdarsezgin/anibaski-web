@@ -36,6 +36,11 @@ export default async function RaporlarPage({ searchParams }: Props) {
       note: pay.cardCount ? (pay.cardFeeEstimated ? `${pay.cardCount} sipariş · ${tl(pay.cardFeeEstimated)} tahmini (PayTR'dan henüz çekilmedi)` : `${pay.cardCount} sipariş · PayTR'ın gerçek kesintisi`) : undefined,
     },
     {
+      label: "İadede geri gelen komisyon",
+      value: pay.feeReturned ? `+${tl(pay.feeReturned)}` : "—",
+      note: pay.feeReturned ? "PayTR iade edilen tutarın komisyonunu geri verir" : undefined,
+    },
+    {
       label: "Kapıda tahsilat ücreti", minus: !!pay.codFee,
       value: pay.codFee ? `−${tl(pay.codFee)}` : "—",
       note: pay.codCount ? (pay.codFee ? `${pay.codCount} sipariş · Ödeme ayarındaki ücretle` : `${pay.codCount} sipariş · ücret girilmemiş (Admin › Ödeme)`) : undefined,

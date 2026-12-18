@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { isCountedSale } from "@/lib/saleRules";
 import { orderVat, refundVat } from "@/lib/vat";
-import { paymentCost, type PaymentSettings } from "@/lib/paymentCost";
+import { paymentCost, refundedFee, type PaymentSettings } from "@/lib/paymentCost";
 
 export type ReportRange = { fromIso: string; toIso: string; fromDate: string; toDate: string };
 
@@ -39,7 +39,9 @@ export type ReportOrder = {
 };
 export type ReportItem = { name: string; quantity: number; unitPrice: number; status: string };
 /** Başarılı iade — tarihi, paranın geri gittiği gün (sipariş günü değil). */
-export type ReportRefund = { id: string; orderId: string; at: string; amount: number; reason: string; customerName: string; authCode: string | null; refNum: string | null; vat: number };
+export type ReportRefund = { id: string; orderId: string; at: string; amount: number; reason: string; customerName: string; authCode: string | null; refNum: string | null; vat: number;
+  /** İade edilen siparişin tutarı ve PayTR kesintisi (iadede geri gelen komisyon için). */
+  orderTotal: number; orderFee: number | null };
 export type ReportData = { orders: ReportOrder[]; items: ReportItem[]; refunds: ReportRefund[] };
 
 /** Siparişin KDV hesabı için gereken alanlar (orders + order_items). */
@@ -59,14 +61,14 @@ function vatOfRow(o: RawVat) {
 
 type RawRefund = {
   id: string; order_id: string; resolved_at: string; amount: number | string; reason: string; paytr_auth_code: string | null; paytr_ref_num: string | null;
-  order: (RawVat & { address: { fullName: string | null } | null; buyer: { fullName: string | null; email: string | null } | null }) | null;
+  order: (RawVat & { total: number | string; payment_fee: number | string | null; address: { fullName: string | null } | null; buyer: { fullName: string | null; email: string | null } | null }) | null;
 };
 
 /** Aralıkta başarıyla sonuçlanan iadeler (raporlar + genel bakış ortak kaynağı). */
 export async function fetchRefunds(fromIso: string | null, toIso?: string): Promise<ReportRefund[]> {
   const db = createAdminClient();
   let q = db.from("order_refunds")
-    .select(`id, order_id, resolved_at, amount, reason, paytr_auth_code, paytr_ref_num, order:orders!inner(${VAT_FIELDS}, address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email))`)
+    .select(`id, order_id, resolved_at, amount, reason, paytr_auth_code, paytr_ref_num, order:orders!inner(total, payment_fee, ${VAT_FIELDS}, address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email))`)
     .eq("status", "success")
     .order("resolved_at", { ascending: false });
   if (fromIso) q = q.gte("resolved_at", fromIso);
@@ -77,6 +79,7 @@ export async function fetchRefunds(fromIso: string | null, toIso?: string): Prom
     authCode: r.paytr_auth_code, refNum: r.paytr_ref_num,
     customerName: r.order?.address?.fullName || r.order?.buyer?.fullName || r.order?.buyer?.email || "—",
     vat: r.order ? refundVat(num(r.amount), vatOfRow(r.order)) : 0,
+    orderTotal: num(r.order?.total), orderFee: r.order?.payment_fee == null ? null : num(r.order.payment_fee),
   }));
 }
 
@@ -204,13 +207,15 @@ export function vatSummary(orders: ReportOrder[], refunds: ReportRefund[] = []):
 export type PaymentSummary = {
   gross: number; refunds: number;
   cardFee: number; cardFeeEstimated: number; cardCount: number;
+  /** İadede PayTR'ın geri verdiği komisyon. */
+  feeReturned: number;
   codFee: number; codCount: number;
   received: number;
 };
 
 /**
- * Elinize geçen = brüt satış − iadeler − ödeme maliyeti (kart komisyonu + kapıda tahsilat ücreti).
- * Kart komisyonu iade edilen siparişte de düşülür (PayTR kesintiyi ödeme anında alır).
+ * Elinize geçen = brüt satış − iadeler − ödeme maliyeti (kart komisyonu + kapıda tahsilat ücreti)
+ * + iadede geri gelen komisyon (PayTR iadede komisyonu iade eder; kısmide orantılı varsayılır).
  */
 export function paymentSummary(orders: ReportOrder[], refunds: ReportRefund[], s: PaymentSettings): PaymentSummary {
   let gross = 0, cardFee = 0, cardFeeEstimated = 0, cardCount = 0, codFee = 0, codCount = 0;
@@ -221,10 +226,14 @@ export function paymentSummary(orders: ReportOrder[], refunds: ReportRefund[], s
     else { cardFee += c.fee; cardCount++; if (c.estimated) cardFeeEstimated += c.fee; }
   }
   const refundTotal = refunds.reduce((t, r) => t + r.amount, 0);
+  // İade yalnız kart siparişinde olur; kesinti çekilmemişse ayardaki oranla tahmin
+  const feeReturned = refunds.reduce((t, r) =>
+    t + refundedFee(r.amount, r.orderTotal, paymentCost({ paymentMethod: "credit_card", total: r.orderTotal, paymentFee: r.orderFee }, s).fee), 0);
   return {
     gross: r2(gross), refunds: r2(refundTotal),
     cardFee: r2(cardFee), cardFeeEstimated: r2(cardFeeEstimated), cardCount,
+    feeReturned: r2(feeReturned),
     codFee: r2(codFee), codCount,
-    received: r2(gross - refundTotal - cardFee - codFee),
+    received: r2(gross - refundTotal - cardFee + feeReturned - codFee),
   };
 }

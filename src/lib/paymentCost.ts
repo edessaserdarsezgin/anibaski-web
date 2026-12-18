@@ -14,3 +14,12 @@ export function paymentCost(o: CostInput, s: PaymentSettings): PaymentCost {
   if (o.paymentFee != null) return { fee: r2(o.paymentFee), estimated: false };
   return { fee: r2((o.total * s.cardFeeRate) / 100), estimated: true };
 }
+
+/**
+ * İadede geri gelen komisyon. PayTR: "After a refund, the commission collected is returned to you"
+ * (paytr.com/en/virtual-pos SSS). Kısmi iadede iade edilen tutar oranında döndüğü varsayılır.
+ */
+export function refundedFee(refundAmount: number, orderTotal: number, orderFee: number): number {
+  if (!(orderTotal > 0) || !refundAmount) return 0;
+  return r2((orderFee * Math.min(refundAmount, orderTotal)) / orderTotal);
+}

@@ -6,7 +6,7 @@ const order = (total: number, extra: Partial<ReportOrder> = {}): ReportOrder => 
   id: "o", createdAt: "2026-12-16", status: "DELIVERED", total, paymentMethod: "credit_card", paymentStatus: "paid", customerName: "x",
   net: total / 1.2, vat: total - total / 1.2, vatByRate: [{ rate: 20, net: total / 1.2, vat: total - total / 1.2 }], paymentFee: null, ...extra,
 });
-const refund = (amount: number, at = "2026-12-16"): ReportRefund => ({ id: "r", orderId: "o", at, amount, reason: "x", customerName: "x", authCode: null, refNum: null, vat: Math.round(amount / 6 * 100) / 100 });
+const refund = (amount: number, at = "2026-12-16"): ReportRefund => ({ id: "r", orderId: "o", at, amount, reason: "x", customerName: "x", authCode: null, refNum: null, vat: Math.round(amount / 6 * 100) / 100, orderTotal: 249.8, orderFee: 6.25 });
 
 describe("summarize — iadeler ayrı kalem", () => {
   it("brüt, iade ve net ayrı hesaplanır", () => {
@@ -58,7 +58,13 @@ describe("paymentSummary — elinize geçen", () => {
     expect(p.cardFee).toBe(8.75);          // 6,25 gerçek + 2,50 tahmini
     expect(p.cardFeeEstimated).toBe(2.5);
     expect(p.codFee).toBe(10);
-    expect(p.received).toBe(481.05);
+    expect(p.feeReturned).toBe(1.25);      // 50 / 249,80 × 6,25
+    expect(p.received).toBe(482.3);
+  });
+  it("tam iadede komisyon geri döner: elinize geçen 0", () => {
+    const p = paymentSummary([order(249.8, { paymentFee: 6.25 })], [refund(249.8)], set);
+    expect(p.feeReturned).toBe(6.25);
+    expect(p.received).toBe(0);
   });
   it("iptal edilen kapıda sipariş maliyete girmez", () => {
     const p = paymentSummary([order(200, { paymentMethod: "cod", paymentStatus: null, status: "CANCELLED" })], [], set);
