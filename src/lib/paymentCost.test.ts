@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codFee, normalizeTiers, paymentCost, refundedFee } from "./paymentCost";
+import { codFee, normalizeShippingTiers, normalizeTiers, paymentCost, refundedFee, shippingCost } from "./paymentCost";
 
 // hepsiJET (Navlungo Hepsijet_202602) kapıda ödeme ücretleri
 const HEPSIJET = [
@@ -7,7 +7,7 @@ const HEPSIJET = [
   { upTo: 3001, fixed: 66, rate: 0 }, { upTo: 4001, fixed: 102, rate: 0 }, { upTo: 5001, fixed: 120, rate: 0 },
   { upTo: null, fixed: 0, rate: 2 },
 ];
-const s = { cardFeeRate: 2.5, codFeeTiers: HEPSIJET };
+const s = { cardFeeRate: 2.5, codFeeTiers: HEPSIJET, shippingCostTiers: [] };
 
 describe("ödeme maliyeti", () => {
   it("kart: PayTR'ın gerçek kesintisi önce gelir", () => {
@@ -18,7 +18,7 @@ describe("ödeme maliyeti", () => {
   });
   it("kapıda: tutara göre kademe, her zaman ayardan", () => {
     expect(paymentCost({ paymentMethod: "cod", total: 300, paymentFee: null }, s)).toEqual({ fee: 18, estimated: true });
-    expect(paymentCost({ paymentMethod: "cod", total: 300, paymentFee: null }, { cardFeeRate: 0, codFeeTiers: [] }).fee).toBe(0);
+    expect(paymentCost({ paymentMethod: "cod", total: 300, paymentFee: null }, { cardFeeRate: 0, codFeeTiers: [], shippingCostTiers: [] }).fee).toBe(0);
   });
 });
 
@@ -48,5 +48,33 @@ describe("kapıda tahsilat kademeleri", () => {
     expect(normalizeTiers([{ upTo: 500, fixed: -1, rate: 0 }])).toBeNull();
     expect(normalizeTiers([{ upTo: 500, fixed: 1, rate: 0 }, { upTo: 500, fixed: 2, rate: 0 }])).toBeNull();
     expect(normalizeTiers("x")).toBeNull();
+  });
+});
+
+// hepsiJET desi ücretleri (Navlungo Hepsijet_202602); 40,1 üstü ilave desi başına 21 ₺
+const HEPSIJET_KARGO = [
+  { upTo: 2.1, fixed: 109, perDesi: 0 }, { upTo: 4.1, fixed: 110, perDesi: 0 }, { upTo: 10.1, fixed: 155, perDesi: 0 },
+  { upTo: 20.1, fixed: 233, perDesi: 0 }, { upTo: 30.1, fixed: 315, perDesi: 0 }, { upTo: 40.1, fixed: 420, perDesi: 0 },
+  { upTo: null, fixed: 420, perDesi: 21 },
+];
+
+describe("kargo maliyeti", () => {
+  it("desi kademesi, sınır dahil", () => {
+    expect(shippingCost(1, HEPSIJET_KARGO)).toBe(109);
+    expect(shippingCost(2.1, HEPSIJET_KARGO)).toBe(109);
+    expect(shippingCost(2.2, HEPSIJET_KARGO)).toBe(110);
+    expect(shippingCost(40.1, HEPSIJET_KARGO)).toBe(420);
+  });
+  it("son kademede ilave desi ücreti (başlamış desi tam sayılır)", () => {
+    expect(shippingCost(41, HEPSIJET_KARGO)).toBe(441);
+    expect(shippingCost(42.1, HEPSIJET_KARGO)).toBe(462);
+  });
+  it("tarife yoksa null", () => {
+    expect(shippingCost(1, [])).toBeNull();
+  });
+  it("girişi doğrular", () => {
+    expect(normalizeShippingTiers([{ upTo: "", fixed: "420", perDesi: "21" }, { upTo: "2,1", fixed: "109", perDesi: "" }]))
+      .toEqual([{ upTo: 2.1, fixed: 109, perDesi: 0 }, { upTo: null, fixed: 420, perDesi: 21 }]);
+    expect(normalizeShippingTiers([{ upTo: 2, fixed: 1, perDesi: -1 }])).toBeNull();
   });
 });

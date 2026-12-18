@@ -3,7 +3,12 @@
 
 /** Tutar <= upTo olan ilk kademe uygulanır; upTo null = üst sınırsız. Ücret = sabit + tutarın %'si. */
 export type CodFeeTier = { upTo: number | null; fixed: number; rate: number };
-export type PaymentSettings = { cardFeeRate: number; codFeeTiers: CodFeeTier[] };
+/**
+ * Taşıyıcıya ödenen kargo ücreti: desi <= upTo olan ilk kademe; upTo null = üst sınırsız.
+ * Ücret = sabit + önceki kademenin üst sınırını aşan her desi × perDesi (ilave desi ücreti).
+ */
+export type ShippingCostTier = { upTo: number | null; fixed: number; perDesi: number };
+export type PaymentSettings = { cardFeeRate: number; codFeeTiers: CodFeeTier[]; shippingCostTiers: ShippingCostTier[] };
 
 export type CostInput = { paymentMethod: string | null; total: number; paymentFee: number | null };
 /** estimated: tutar PayTR'dan değil ayardan hesaplandı. */
@@ -28,7 +33,7 @@ export function refundedFee(refundAmount: number, orderTotal: number, orderFee: 
 
 /** Kapıda tahsilat ücreti. Kademe yoksa ya da tutar hiçbir kademeye girmiyorsa 0. */
 export function codFee(total: number, tiers: CodFeeTier[]): number {
-  const t = [...tiers].sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity)).find((x) => x.upTo == null || total <= x.upTo);
+  const t = [...tiers].sort(byUpTo).find((x) => x.upTo == null || total <= x.upTo);
   return t ? r2(t.fixed + (total * t.rate) / 100) : 0;
 }
 
@@ -46,4 +51,30 @@ export function normalizeTiers(raw: unknown): CodFeeTier[] | null {
   if (out.filter((t) => t.upTo == null).length > 1) return null;
   if (new Set(out.map((t) => t.upTo)).size !== out.length) return null;
   return out.sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+}
+
+const byUpTo = <T extends { upTo: number | null }>(a: T, b: T) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity);
+
+/** Desiye göre kargo maliyeti. Tarife yoksa ya da desi hiçbir kademeye girmiyorsa null. */
+export function shippingCost(desi: number, tiers: ShippingCostTier[]): number | null {
+  const sorted = [...tiers].sort(byUpTo);
+  const i = sorted.findIndex((t) => t.upTo == null || desi <= t.upTo);
+  if (i < 0) return null;
+  const t = sorted[i];
+  const from = i > 0 ? (sorted[i - 1].upTo ?? 0) : 0;
+  return r2(t.fixed + Math.max(0, Math.ceil(desi - from - 1e-9)) * t.perDesi);
+}
+
+/** Kargo tarifesi girişini doğrular (normalizeTiers ile aynı kurallar). */
+export function normalizeShippingTiers(raw: unknown): ShippingCostTier[] | null {
+  const asCod = normalizeTiers(Array.isArray(raw) ? raw.map((r) => ({ upTo: r?.upTo, fixed: r?.fixed, rate: 0 })) : raw);
+  if (!asCod || !Array.isArray(raw)) return null;
+  const per = new Map<number | null, number>();
+  for (const r of raw as Record<string, unknown>[]) {
+    const up = r?.upTo === "" || r?.upTo == null ? null : Math.round(Number(String(r.upTo).replace(",", ".")) * 100) / 100;
+    const p = r?.perDesi === "" || r?.perDesi == null ? 0 : Number(String(r.perDesi).replace(",", "."));
+    if (!(p >= 0) || !Number.isFinite(p)) return null;
+    per.set(up, r2(p));
+  }
+  return asCod.map((t) => ({ upTo: t.upTo, fixed: t.fixed, perDesi: per.get(t.upTo) ?? 0 }));
 }

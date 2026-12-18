@@ -69,7 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { label: "Ayarlar", items: [
     { href: "/admin/kargo-ayarlari", label: "Kargo", icon: icons.shipping, keywords: "kargo ücret eşik" },
-    { href: "/admin/odeme", label: "Ödeme", icon: icons.payment, keywords: "paytr komisyon kapıda tahsilat net" },
+    { href: "/admin/odeme", label: "Ödeme", icon: icons.payment, keywords: "paytr komisyon kapıda tahsilat net kargo maliyet desi tarife" },
     { href: "/admin/kdv", label: "KDV", icon: icons.tax, keywords: "vergi fatura oran" },
     { href: "/admin/firma-bilgileri", label: "Firma Bilgileri", icon: icons.company },
     { href: "/admin/bildirimler", label: "Bildirimler", icon: icons.notifications, keywords: "e-posta whatsapp mail bildirim" },

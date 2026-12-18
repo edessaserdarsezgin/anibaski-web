@@ -45,6 +45,13 @@ export default async function RaporlarPage({ searchParams }: Props) {
       value: pay.codFee ? `−${tl(pay.codFee)}` : "—",
       note: pay.codCount ? (pay.codFee ? `${pay.codCount} sipariş · Ödeme ayarındaki ücretle` : `${pay.codCount} sipariş · ücret girilmemiş (Admin › Ödeme)`) : undefined,
     },
+    {
+      label: "Kargo (taşıyıcıya ödenen)", minus: !!pay.shipping,
+      value: pay.shipping ? `−${tl(pay.shipping)}` : "—",
+      note: pay.shippingCount
+        ? `${pay.shippingCount} gönderi · Ödeme ayarındaki desi tarifesiyle${pay.shippingEstimatedCount ? ` · ${pay.shippingEstimatedCount} siparişte ürün ölçüsü eksik, tahmini` : ""}`
+        : paySettings.shippingCostTiers.length ? undefined : "Kargo tarifesi girilmemiş (Admin › Ödeme)",
+    },
   ];
 
   const money = [
@@ -80,7 +87,7 @@ export default async function RaporlarPage({ searchParams }: Props) {
 
       <section className={`${box} mb-4`}>
         <h2 className="font-serif text-lg text-text px-6 pt-6 pb-1">Elinize geçen</h2>
-        <p className="text-xs text-text-light px-6 pb-3">Brüt satıştan iadeler ve ödeme yöntemlerinin maliyeti düşülür. Kargo, ürün ve vergi giderleri dahil değildir.</p>
+        <p className="text-xs text-text-light px-6 pb-3">Brüt satıştan iadeler ve ödeme yöntemlerinin maliyeti düşülür. Ürün, üretim ve vergi giderleri dahil değildir.</p>
         <dl className="text-sm tabular-nums">
           {ledger.map((r) => (
             <div key={r.label} className="flex items-baseline justify-between gap-4 border-t border-border px-6 py-2.5">

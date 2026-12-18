@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { PAYMENT_SETTINGS_TAG } from "@/lib/paymentSettings";
-import { normalizeTiers } from "@/lib/paymentCost";
+import { normalizeShippingTiers, normalizeTiers } from "@/lib/paymentCost";
 
 // 0 ≤ x ≤ max, en çok 2 ondalık; değilse null
 function amount(v: unknown, max: number): number | null {
@@ -21,8 +21,12 @@ export async function PUT(req: Request) {
   if (!tiers) {
     return NextResponse.json({ error: "Kademeler: ücret ve oran 0 veya üstü, oran en çok 100; üst sınırlar farklı olmalı, yalnız bir kademe sınırsız olabilir." }, { status: 400 });
   }
+  const shipping = normalizeShippingTiers(b?.shippingCostTiers);
+  if (!shipping) {
+    return NextResponse.json({ error: "Kargo tarifesi: ücretler 0 veya üstü, üst sınırlar farklı olmalı, yalnız bir kademe sınırsız olabilir." }, { status: 400 });
+  }
   const { error } = await admin.supabase.from("payment_settings").upsert({
-    id: 1, card_fee_rate: cardFeeRate, cod_fee_tiers: tiers, updated_at: new Date().toISOString(),
+    id: 1, card_fee_rate: cardFeeRate, cod_fee_tiers: tiers, shipping_cost_tiers: shipping, updated_at: new Date().toISOString(),
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   revalidateTag(PAYMENT_SETTINGS_TAG, "max");

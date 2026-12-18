@@ -4,7 +4,7 @@ import { summarize, vatSummary, paymentSummary, type ReportOrder, type ReportRef
 
 const order = (total: number, extra: Partial<ReportOrder> = {}): ReportOrder => ({
   id: "o", createdAt: "2026-12-16", status: "DELIVERED", total, paymentMethod: "credit_card", paymentStatus: "paid", customerName: "x",
-  net: total / 1.2, vat: total - total / 1.2, vatByRate: [{ rate: 20, net: total / 1.2, vat: total - total / 1.2 }], paymentFee: null, ...extra,
+  net: total / 1.2, vat: total - total / 1.2, vatByRate: [{ rate: 20, net: total / 1.2, vat: total - total / 1.2 }], paymentFee: null, desi: null, desiComplete: false, ...extra,
 });
 const refund = (amount: number, at = "2026-12-16"): ReportRefund => ({ id: "r", orderId: "o", at, amount, reason: "x", customerName: "x", authCode: null, refNum: null, vat: Math.round(amount / 6 * 100) / 100, orderTotal: 249.8, orderFee: 6.25 });
 
@@ -48,7 +48,7 @@ describe("vatSummary — aylık KDV", () => {
 });
 
 describe("paymentSummary — elinize geçen", () => {
-  const set = { cardFeeRate: 2.5, codFeeTiers: [{ upTo: null, fixed: 10, rate: 0 }] };
+  const set = { cardFeeRate: 2.5, codFeeTiers: [{ upTo: null, fixed: 10, rate: 0 }], shippingCostTiers: [] };
   it("brüt − iade − kart komisyonu − kapıda tahsilat ücreti", () => {
     const p = paymentSummary(
       [order(249.8, { paymentFee: 6.25 }), order(100), order(200, { paymentMethod: "cod", paymentStatus: null })],
@@ -70,5 +70,25 @@ describe("paymentSummary — elinize geçen", () => {
     const p = paymentSummary([order(200, { paymentMethod: "cod", paymentStatus: null, status: "CANCELLED" })], [], set);
     expect(p.codCount).toBe(0);
     expect(p.received).toBe(0);
+  });
+});
+
+describe("paymentSummary — kargo maliyeti", () => {
+  const tiers = [{ upTo: 2.1, fixed: 109, perDesi: 0 }, { upTo: null, fixed: 155, perDesi: 0 }];
+  const set = { cardFeeRate: 0, codFeeTiers: [], shippingCostTiers: tiers };
+  it("gönderilen siparişlerin kargosu düşülür; desisi bilinmeyen en düşük kademe, tahmini", () => {
+    const p = paymentSummary([
+      order(300, { desi: 1, desiComplete: true }),
+      order(300, { desi: 5, desiComplete: true }),
+      order(300),
+      order(300, { status: "CANCELLED" }),
+    ], [], set);
+    expect(p.shipping).toBe(373);
+    expect(p.shippingCount).toBe(3);
+    expect(p.shippingEstimatedCount).toBe(1);
+    expect(p.received).toBe(1200 - 373);
+  });
+  it("tarife girilmemişse kargo düşülmez", () => {
+    expect(paymentSummary([order(300)], [], { ...set, shippingCostTiers: [] }).shipping).toBe(0);
   });
 });

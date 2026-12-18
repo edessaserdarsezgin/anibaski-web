@@ -1,7 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import { isCountedSale } from "@/lib/saleRules";
+import { isCountedSale, isFulfilledSale } from "@/lib/saleRules";
+import { orderDesi, toDimensions, type ProductDimensionFields } from "@/lib/shipping/desi";
 import { orderVat, refundVat } from "@/lib/vat";
-import { paymentCost, refundedFee, type PaymentSettings } from "@/lib/paymentCost";
+import { paymentCost, refundedFee, shippingCost, type PaymentSettings } from "@/lib/paymentCost";
 
 export type ReportRange = { fromIso: string; toIso: string; fromDate: string; toDate: string };
 
@@ -36,6 +37,8 @@ export type ReportOrder = {
   net: number; vat: number; vatByRate: { rate: number; net: number; vat: number }[];
   /** PayTR'ın gerçek kesintisi (kart); null = henüz çekilmedi / kapıda ödeme. */
   paymentFee: number | null;
+  /** Kargo desisi: elle girilen, yoksa ürün ölçülerinden. null = hiç ölçü yok. desiComplete: tüm kalemlerin ölçüsü biliniyor. */
+  desi: number | null; desiComplete: boolean;
 };
 export type ReportItem = { name: string; quantity: number; unitPrice: number; status: string };
 /** Başarılı iade — tarihi, paranın geri gittiği gün (sipariş günü değil). */
@@ -87,6 +90,8 @@ const CANCELLED = new Set(["CANCELLED", "CANCEL_REQUESTED"]);
 
 type RawOrder = RawVat & {
   payment_fee: number | string | null;
+  manual_desi: number | string | null;
+  desi_items: { quantity: number; product: ProductDimensionFields | null }[] | null;
   id: string; createdAt: string; status: string; total: number | string;
   paymentMethod: string | null; paymentStatus: string | null;
   address: { fullName: string | null } | null;
@@ -98,7 +103,7 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
   const db = createAdminClient();
   const [{ data: ordersRaw }, { data: itemsRaw }, refunds] = await Promise.all([
     db.from("orders")
-      .select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus", payment_fee, ${VAT_FIELDS}, address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email)`)
+      .select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus", payment_fee, manual_desi, desi_items:order_items(quantity, product:products(length_cm, width_cm, height_cm, weight_kg)), ${VAT_FIELDS}, address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email)`)
       .eq("type", "sale").gte("createdAt", r.fromIso).lte("createdAt", r.toIso)
       .order("createdAt", { ascending: false }),
     db.from("order_items")
@@ -110,12 +115,16 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
   const real = (o: { paymentMethod: string | null; paymentStatus: string | null }) => o.paymentMethod === "cod" || o.paymentStatus === "paid";
   const orders: ReportOrder[] = ((ordersRaw ?? []) as unknown as RawOrder[]).filter(real).map((o) => {
     const v = vatOfRow(o);
+    const d = orderDesi((o.desi_items ?? []).map((it) => ({ dimensions: it.product ? toDimensions(it.product) : null, quantity: it.quantity })));
+    const manual = o.manual_desi != null ? num(o.manual_desi) : null;
     return {
       id: o.id, createdAt: o.createdAt, status: o.status, total: num(o.total),
       paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
       customerName: o.address?.fullName || o.buyer?.fullName || o.buyer?.email || "—",
       net: v.net, vat: v.vat, vatByRate: v.byRate,
       paymentFee: o.payment_fee == null ? null : num(o.payment_fee),
+      desi: manual ?? (d.desi > 0 ? d.desi : null),
+      desiComplete: manual != null || (d.desi > 0 && d.missingCount === 0),
     };
   });
   const items: ReportItem[] = ((itemsRaw ?? []) as unknown as RawItem[]).filter((it) => it.order && real(it.order)).map((it) => ({
@@ -210,12 +219,15 @@ export type PaymentSummary = {
   /** İadede PayTR'ın geri verdiği komisyon. */
   feeReturned: number;
   codFee: number; codCount: number;
+  /** Taşıyıcıya ödenen kargo (gönderilen = iptal edilmemiş siparişler). Estimated: desisi eksik/bilinmeyen siparişler. */
+  shipping: number; shippingCount: number; shippingEstimatedCount: number;
   received: number;
 };
 
 /**
  * Elinize geçen = brüt satış − iadeler − ödeme maliyeti (kart komisyonu + kapıda tahsilat ücreti)
- * + iadede geri gelen komisyon (PayTR iadede komisyonu iade eder; kısmide orantılı varsayılır).
+ * + iadede geri gelen komisyon (PayTR iadede komisyonu iade eder; kısmide orantılı varsayılır)
+ * − taşıyıcıya ödenen kargo (desiye göre tarifeden; desisi bilinmeyen sipariş en düşük kademeyle, tahmini).
  */
 export function paymentSummary(orders: ReportOrder[], refunds: ReportRefund[], s: PaymentSettings): PaymentSummary {
   let gross = 0, cardFee = 0, cardFeeEstimated = 0, cardCount = 0, codFee = 0, codCount = 0;
@@ -224,6 +236,15 @@ export function paymentSummary(orders: ReportOrder[], refunds: ReportRefund[], s
     const c = paymentCost(o, s);
     if (o.paymentMethod === "cod") { codFee += c.fee; codCount++; }
     else { cardFee += c.fee; cardCount++; if (c.estimated) cardFeeEstimated += c.fee; }
+  }
+  let shipping = 0, shippingCount = 0, shippingEstimatedCount = 0;
+  if (s.shippingCostTiers.length) {
+    for (const o of orders.filter(isFulfilledSale)) {
+      const c = shippingCost(o.desi ?? 0, s.shippingCostTiers);
+      if (c == null) continue;
+      shipping += c; shippingCount++;
+      if (!o.desiComplete) shippingEstimatedCount++;
+    }
   }
   const refundTotal = refunds.reduce((t, r) => t + r.amount, 0);
   // İade yalnız kart siparişinde olur; kesinti çekilmemişse ayardaki oranla tahmin
@@ -234,6 +255,7 @@ export function paymentSummary(orders: ReportOrder[], refunds: ReportRefund[], s
     cardFee: r2(cardFee), cardFeeEstimated: r2(cardFeeEstimated), cardCount,
     feeReturned: r2(feeReturned),
     codFee: r2(codFee), codCount,
-    received: r2(gross - refundTotal - cardFee + feeReturned - codFee),
+    shipping: r2(shipping), shippingCount, shippingEstimatedCount,
+    received: r2(gross - refundTotal - cardFee + feeReturned - codFee - shipping),
   };
 }
