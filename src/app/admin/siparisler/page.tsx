@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import OrderFilters from "./OrderFilters";
 import { PageHeader } from "../_shell/ui";
 import OrdersManager, { type AdminOrder } from "./OrdersManager";
+import { listTemplates } from "@/lib/export/store";
 import { orderDesi, toDimensions, type ProductDimensionFields } from "@/lib/shipping/desi";
 
 export const metadata = { title: "Siparişler | Admin" };
@@ -102,7 +103,7 @@ export default async function AdminSiparislerPage({ searchParams }: Props) {
       <Suspense fallback={<div className="h-20 mb-6" />}>
         <OrderFilters />
       </Suspense>
-      <OrdersManager orders={managerOrders} />
+      <OrdersManager orders={managerOrders} templates={(await listTemplates(true)).map((t) => ({ id: t.id, name: t.name }))} />
     </div>
   );
 }

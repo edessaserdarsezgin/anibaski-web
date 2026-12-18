@@ -45,7 +45,7 @@ export function resolveVatRate(
   return defaultRate;
 }
 
-export type VatLine = { label: string; gross: number; rate: number; net: number; vat: number };
+export type VatLine = { label: string; quantity: number; gross: number; rate: number; net: number; vat: number };
 export type OrderVat = {
   lines: VatLine[];
   /** Oran başına toplam (faturadaki KDV dökümü). */
@@ -81,13 +81,13 @@ export function orderVat(input: OrderVatInput): OrderVat {
     given = round2(given + share);
     const gross = round2(it.gross - share);
     const vat = vatOfGross(gross, it.rate);
-    lines.push({ label: it.label, gross, rate: it.rate, net: round2(gross - vat), vat });
+    lines.push({ label: it.label, quantity: it.quantity, gross, rate: it.rate, net: round2(gross - vat), vat });
   });
 
   for (const [label, amount] of [["Kargo", input.shippingFee], ["Kapıda ödeme bedeli", input.codFee]] as const) {
     if (amount > 0) {
       const vat = vatOfGross(amount, input.feeRate);
-      lines.push({ label, gross: round2(amount), rate: input.feeRate, net: round2(amount - vat), vat });
+      lines.push({ label, quantity: 1, gross: round2(amount), rate: input.feeRate, net: round2(amount - vat), vat });
     }
   }
 

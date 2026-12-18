@@ -12,7 +12,7 @@ import OrderDesiInput from "./OrderDesiInput";
 import type { OrderDesiResult } from "@/lib/shipping/desi";
 import OrderNoteInput from "./OrderNoteInput";
 import DeletePhotosButton from "./DeletePhotosButton";
-import { NavlungoReportPanel, useNavlungoExport } from "../_shell/navlungoExport";
+import { ExportReportPanel, useExcelExport } from "../_shell/excelExport";
 import { EmptyState, Th, money } from "../_shell/ui";
 
 export type AdminOrder = {
@@ -68,13 +68,14 @@ function variantText(item: AdminOrder["items"][number]) {
   return v && Object.keys(v).length > 0 ? Object.values(v).map((x) => x.label).join(", ") : null;
 }
 
-export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
+export default function OrdersManager({ orders, templates }: { orders: AdminOrder[]; templates: { id: string; name: string }[] }) {
   const router = useRouter();
   const { toast } = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState("PREPARING");
   const [applying, setApplying] = useState(false);
-  const navlungo = useNavlungoExport("/api/admin/orders/navlungo-excel");
+  const excel = useExcelExport("/api/admin/orders/export");
+  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
 
   const allSelected = orders.length > 0 && selected.size === orders.length;
 
@@ -132,18 +133,31 @@ export default function OrdersManager({ orders }: { orders: AdminOrder[] }) {
             <button onClick={applyBulk} disabled={applying} className="px-4 py-1.5 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-sm font-semibold rounded-full transition-colors">
               {applying ? "Uygulanıyor…" : "Uygula"}
             </button>
-            {/* Navlungo toplu gönderi şablonu — alıcı adresi satırın içinde, adres defterine ayrıca yükleme gerekmez */}
-            <button onClick={() => navlungo.run("posts", { ids: [...selected] })} disabled={navlungo.exporting !== null}
-              className="px-3 py-1.5 border border-primary text-primary hover:bg-primary/10 disabled:opacity-60 text-sm font-semibold rounded-full transition-colors whitespace-nowrap">
-              {navlungo.exporting ? "Hazırlanıyor…" : "Navlungo Excel"}
-            </button>
+            {/* Excel şablonları (Admin › Excel Şablonları): kargo, fatura… */}
+            {templates.length > 0 ? (
+              <>
+                <CustomSelect
+                  value={templateId}
+                  onChange={setTemplateId}
+                  ariaLabel="Excel şablonu"
+                  className="rounded-lg border border-border bg-white text-text text-sm font-semibold px-2.5 py-1.5"
+                  options={templates.map((t) => ({ value: t.id, label: t.name }))}
+                />
+                <button onClick={() => excel.run({ ids: [...selected], templateId })} disabled={excel.exporting || !templateId}
+                  className="px-3 py-1.5 border border-primary text-primary hover:bg-primary/10 disabled:opacity-60 text-sm font-semibold rounded-full transition-colors whitespace-nowrap">
+                  {excel.exporting ? "Hazırlanıyor…" : "Excel indir"}
+                </button>
+              </>
+            ) : (
+              <Link href="/admin/excel-sablonlari" className="text-sm font-semibold text-primary hover:underline">Excel şablonu ekle</Link>
+            )}
             <button onClick={() => setSelected(new Set())} className="text-xs text-text-light hover:text-text font-semibold">Temizle</button>
           </div>
         </div>
       )}
 
-      {/* Navlungo Excel sonucu: eksikler ve dışarıda kalanlar */}
-      <NavlungoReportPanel report={navlungo.report} onClose={() => navlungo.setReport(null)} refPrefix="#" />
+      {/* Excel sonucu: eksikler ve dışarıda kalanlar */}
+      <ExportReportPanel report={excel.report} onClose={() => excel.setReport(null)} refPrefix="#" />
 
       {/* Mobil kart düzeni */}
       <div className="md:hidden flex flex-col gap-3">

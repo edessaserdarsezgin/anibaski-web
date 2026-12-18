@@ -105,3 +105,19 @@ describe("buildShipmentRequest — eksik veri", () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("buildShipmentRequest — elle girilen desi", () => {
+  it("ölçü eksikliğini kapatır, 1 koli", () => {
+    const r = buildShipmentRequest(input({ order: { id: "ord_1", total: 429.9, paymentMethod: "cod", manualDesi: 2.5 }, items: [{ productName: "Kupa", quantity: 1, dimensions: bosDims }] }));
+    if (!r.ok) throw new Error(r.missing.join());
+    expect(r.request.parcel).toEqual({ desi: 2.5, pieceCount: 1 });
+  });
+  it("ölçüler tamken de hesaplananın yerine geçer", () => {
+    const r = buildShipmentRequest(input({ order: { id: "ord_1", total: 429.9, paymentMethod: "cod", manualDesi: 7 } }));
+    expect(r.ok && r.request.parcel.desi).toBe(7);
+  });
+  it("elle desi yoksa eksik ölçü ürün adıyla bildirilir", () => {
+    const r = buildShipmentRequest(input({ items: [{ productName: "Kupa", quantity: 1, dimensions: bosDims }] }));
+    expect(!r.ok && r.missing.join()).toContain("Kupa");
+  });
+});

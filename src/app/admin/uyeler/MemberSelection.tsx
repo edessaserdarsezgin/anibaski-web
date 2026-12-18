@@ -2,7 +2,7 @@
 
 // Üye seçimi (sunucuda çizilen listeye onay kutuları) + seçililer için Navlungo adres Excel'i.
 import { createContext, useContext, useState } from "react";
-import { NavlungoReportPanel, useNavlungoExport } from "../_shell/navlungoExport";
+import { ExportReportPanel, useExcelExport } from "../_shell/excelExport";
 
 type Ctx = { ids: string[]; selected: Set<string>; toggle: (id: string) => void; setAll: (on: boolean) => void };
 const SelectionCtx = createContext<Ctx | null>(null);
@@ -43,7 +43,7 @@ export function MemberCheckAll() {
 
 export function MemberActionBar() {
   const { ids, selected, setAll } = useSelection();
-  const navlungo = useNavlungoExport("/api/admin/users/navlungo-addresses");
+  const navlungo = useExcelExport("/api/admin/users/navlungo-addresses");
   const all = ids.length > 0 && selected.size === ids.length;
 
   return (
@@ -57,7 +57,7 @@ export function MemberActionBar() {
         {selected.size > 0 && (
           <>
             <span className="text-sm font-semibold text-text">{selected.size} üye seçili</span>
-            <button onClick={() => navlungo.run("addresses", { userIds: [...selected] })} disabled={navlungo.exporting !== null}
+            <button onClick={() => navlungo.run({ userIds: [...selected] })} disabled={navlungo.exporting}
               className="px-3 py-1.5 border border-primary text-primary hover:bg-primary/10 disabled:opacity-60 text-sm font-semibold rounded-full transition-colors whitespace-nowrap">
               {navlungo.exporting ? "Hazırlanıyor…" : "Navlungo adres Excel"}
             </button>
@@ -65,7 +65,7 @@ export function MemberActionBar() {
           </>
         )}
       </div>
-      <NavlungoReportPanel report={navlungo.report} onClose={() => navlungo.setReport(null)} />
+      <ExportReportPanel report={navlungo.report} onClose={() => navlungo.setReport(null)} />
     </>
   );
 }

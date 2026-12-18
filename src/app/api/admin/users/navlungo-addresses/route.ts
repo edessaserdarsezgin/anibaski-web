@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="navlungo-uye-adresleri-${day}.xlsx"`,
-      "X-Export-Warnings": encodeURIComponent(JSON.stringify({ kind: "addresses", count: rows.length, warnings, skipped })),
+      "X-Export-Warnings": encodeURIComponent(JSON.stringify({ title: "Navlungo adres Excel'i", unit: "adres", count: rows.length, warnings, skipped })),
       "Cache-Control": "no-store",
     },
   });
