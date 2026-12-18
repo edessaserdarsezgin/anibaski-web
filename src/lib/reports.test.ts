@@ -48,7 +48,7 @@ describe("vatSummary — aylık KDV", () => {
 });
 
 describe("paymentSummary — elinize geçen", () => {
-  const set = { cardFeeRate: 2.5, codFeeFixed: 10, codFeeRate: 0 };
+  const set = { cardFeeRate: 2.5, codFeeTiers: [{ upTo: null, fixed: 10, rate: 0 }] };
   it("brüt − iade − kart komisyonu − kapıda tahsilat ücreti", () => {
     const p = paymentSummary(
       [order(249.8, { paymentFee: 6.25 }), order(100), order(200, { paymentMethod: "cod", paymentStatus: null })],

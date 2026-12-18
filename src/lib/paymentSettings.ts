@@ -3,17 +3,16 @@ import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CACHE_TTL } from "@/lib/cacheTtl";
 import { queryPaytrStatus } from "@/lib/paytr/status";
-import type { PaymentSettings } from "@/lib/paymentCost";
+import { normalizeTiers, type PaymentSettings } from "@/lib/paymentCost";
 
 export const PAYMENT_SETTINGS_TAG = "payment-settings";
 
 export async function readPaymentSettings(): Promise<PaymentSettings> {
   const { data } = await createAdminClient()
-    .from("payment_settings").select("card_fee_rate, cod_fee_fixed, cod_fee_rate").eq("id", 1).maybeSingle();
+    .from("payment_settings").select("card_fee_rate, cod_fee_tiers").eq("id", 1).maybeSingle();
   return {
     cardFeeRate: Number(data?.card_fee_rate ?? 0),
-    codFeeFixed: Number(data?.cod_fee_fixed ?? 0),
-    codFeeRate: Number(data?.cod_fee_rate ?? 0),
+    codFeeTiers: normalizeTiers(data?.cod_fee_tiers) ?? [],
   };
 }
 

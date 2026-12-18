@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { PAYMENT_SETTINGS_TAG } from "@/lib/paymentSettings";
+import { normalizeTiers } from "@/lib/paymentCost";
 
 // 0 ≤ x ≤ max, en çok 2 ondalık; değilse null
 function amount(v: unknown, max: number): number | null {
@@ -14,12 +15,14 @@ export async function PUT(req: Request) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const b = await req.json().catch(() => null);
-  const cardFeeRate = amount(b?.cardFeeRate, 100), codFeeRate = amount(b?.codFeeRate, 100), codFeeFixed = amount(b?.codFeeFixed, 100000);
-  if (cardFeeRate == null || codFeeRate == null || codFeeFixed == null) {
-    return NextResponse.json({ error: "Oranlar 0–100, ücret 0 veya üstü olmalı (en çok 2 ondalık)." }, { status: 400 });
+  const cardFeeRate = amount(b?.cardFeeRate, 100);
+  if (cardFeeRate == null) return NextResponse.json({ error: "Komisyon oranı 0–100 arası olmalı (en çok 2 ondalık)." }, { status: 400 });
+  const tiers = normalizeTiers(b?.codFeeTiers);
+  if (!tiers) {
+    return NextResponse.json({ error: "Kademeler: ücret ve oran 0 veya üstü, oran en çok 100; üst sınırlar farklı olmalı, yalnız bir kademe sınırsız olabilir." }, { status: 400 });
   }
   const { error } = await admin.supabase.from("payment_settings").upsert({
-    id: 1, card_fee_rate: cardFeeRate, cod_fee_fixed: codFeeFixed, cod_fee_rate: codFeeRate, updated_at: new Date().toISOString(),
+    id: 1, card_fee_rate: cardFeeRate, cod_fee_tiers: tiers, updated_at: new Date().toISOString(),
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   revalidateTag(PAYMENT_SETTINGS_TAG, "max");
