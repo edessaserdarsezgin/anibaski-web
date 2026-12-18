@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maskCard, paytrDate } from "./status";
+import { maskCard, paytrDate, paytrFee } from "./status";
 
 describe("PayTR durum yardımcıları", () => {
   it("İstanbul saatini ISO'ya çevirir", () => {
@@ -13,5 +13,11 @@ describe("PayTR durum yardımcıları", () => {
     expect(maskCard("1234")).toBeNull();
     expect(maskCard("5356014412343115")).toBe("535601******3115");
     expect(maskCard(undefined)).toBeNull();
+  });
+  it("komisyonu okur (canlı cevap biçimi)", () => {
+    expect(paytrFee({ net_tutar: "243.55", kesinti_tutari: "6.25", kesinti_orani: "2.50" })).toEqual({ fee: 6.25, net: 243.55, rate: 2.5 });
+    expect(paytrFee({ net_tutar: "243.55", kesinti_tutari: "6.25" })).toEqual({ fee: 6.25, net: 243.55, rate: null });
+    expect(paytrFee({})).toBeNull();
+    expect(paytrFee({ net_tutar: "", kesinti_tutari: "abc" })).toBeNull();
   });
 });

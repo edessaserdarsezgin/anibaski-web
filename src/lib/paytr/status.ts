@@ -9,7 +9,17 @@ export type PaytrReturn = {
   refNum: string | null;
   completedAt: string | null;
 };
-export type PaytrStatus = { cardMasked: string | null; returns: PaytrReturn[] };
+/** Ödemeden PayTR'ın kestiği tutar; iadeler bu rakamı değiştirmez. */
+export type PaytrFee = { fee: number; rate: number | null; net: number };
+export type PaytrStatus = { cardMasked: string | null; returns: PaytrReturn[]; fee: PaytrFee | null };
+
+/** PayTR tutarları "243.55" gibi metin gelir; sayı değilse null. */
+export function paytrFee(j: { kesinti_tutari?: unknown; kesinti_orani?: unknown; net_tutar?: unknown }): PaytrFee | null {
+  const n = (v: unknown) => (v == null || v === "" ? NaN : Number(v));
+  const fee = n(j.kesinti_tutari), net = n(j.net_tutar), rate = n(j.kesinti_orani);
+  if (!Number.isFinite(fee) || !Number.isFinite(net)) return null;
+  return { fee, net, rate: Number.isFinite(rate) ? rate : null };
+}
 
 /** PayTR tarihleri İstanbul saatiyle "YYYY-MM-DD HH:mm:ss" gelir → ISO. */
 export function paytrDate(s: unknown): string | null {
@@ -38,11 +48,12 @@ export async function queryPaytrStatus(merchantOid: string): Promise<PaytrStatus
       body: new URLSearchParams({ merchant_id: merchantId, merchant_oid: merchantOid, paytr_token }),
       signal: AbortSignal.timeout(8_000),
     });
-    const j = await res.json() as { status?: string; masked_pan?: unknown; returns?: unknown };
+    const j = await res.json() as { status?: string; masked_pan?: unknown; returns?: unknown; kesinti_tutari?: unknown; kesinti_orani?: unknown; net_tutar?: unknown };
     if (j.status !== "success") return null;
     const returns = Array.isArray(j.returns) ? j.returns as Record<string, unknown>[] : [];
     return {
       cardMasked: maskCard(j.masked_pan),
+      fee: paytrFee(j),
       returns: returns.map((r) => ({
         amount: Number(r.return_amount ?? 0),
         referenceNo: typeof r.reference_no === "string" ? r.reference_no : null,

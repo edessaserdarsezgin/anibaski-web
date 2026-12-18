@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { notifyOrderPlaced } from "@/lib/notify";
 import { grantOrderCredits, creditBaseOf, spendCredits } from "@/lib/studioCredits";
+import { syncPaymentFee } from "@/lib/paymentSettings";
 import crypto from "crypto";
 
 // PayTR callback URL'si — session/auth koruması olmadan erişilebilir olmalı
@@ -79,6 +80,8 @@ export async function POST(req: NextRequest) {
       }
 
       notifyOrderPlaced(orderId).catch((err) => console.error("[PayTR callback] bildirim:", err));
+      // PayTR kesintisi (komisyon) — gelmezse Raporlar açılınca yeniden denenir
+      syncPaymentFee(orderId, merchantOid).catch(() => {});
     }
   } else {
     await adminClient

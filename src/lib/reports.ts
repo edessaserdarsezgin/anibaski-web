@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { isCountedSale } from "@/lib/saleRules";
 import { orderVat, refundVat } from "@/lib/vat";
+import { paymentCost, type PaymentSettings } from "@/lib/paymentCost";
 
 export type ReportRange = { fromIso: string; toIso: string; fromDate: string; toDate: string };
 
@@ -33,6 +34,8 @@ export type ReportOrder = {
   paymentMethod: string | null; paymentStatus: string | null; customerName: string;
   /** KDV hariç tutar ve KDV (satır oranları sipariş anında kopyalanmıştır). */
   net: number; vat: number; vatByRate: { rate: number; net: number; vat: number }[];
+  /** PayTR'ın gerçek kesintisi (kart); null = henüz çekilmedi / kapıda ödeme. */
+  paymentFee: number | null;
 };
 export type ReportItem = { name: string; quantity: number; unitPrice: number; status: string };
 /** Başarılı iade — tarihi, paranın geri gittiği gün (sipariş günü değil). */
@@ -80,6 +83,7 @@ export async function fetchRefunds(fromIso: string | null, toIso?: string): Prom
 const CANCELLED = new Set(["CANCELLED", "CANCEL_REQUESTED"]);
 
 type RawOrder = RawVat & {
+  payment_fee: number | string | null;
   id: string; createdAt: string; status: string; total: number | string;
   paymentMethod: string | null; paymentStatus: string | null;
   address: { fullName: string | null } | null;
@@ -91,7 +95,7 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
   const db = createAdminClient();
   const [{ data: ordersRaw }, { data: itemsRaw }, refunds] = await Promise.all([
     db.from("orders")
-      .select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus", ${VAT_FIELDS}, address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email)`)
+      .select(`id, status, total, "createdAt", "paymentMethod", "paymentStatus", payment_fee, ${VAT_FIELDS}, address:addresses!orders_addressId_fkey(fullName), buyer:profiles!orders_userId_fkey(fullName, email)`)
       .eq("type", "sale").gte("createdAt", r.fromIso).lte("createdAt", r.toIso)
       .order("createdAt", { ascending: false }),
     db.from("order_items")
@@ -108,6 +112,7 @@ export async function fetchReportData(r: ReportRange): Promise<ReportData> {
       paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus,
       customerName: o.address?.fullName || o.buyer?.fullName || o.buyer?.email || "—",
       net: v.net, vat: v.vat, vatByRate: v.byRate,
+      paymentFee: o.payment_fee == null ? null : num(o.payment_fee),
     };
   });
   const items: ReportItem[] = ((itemsRaw ?? []) as unknown as RawItem[]).filter((it) => it.order && real(it.order)).map((it) => ({
@@ -193,5 +198,33 @@ export function vatSummary(orders: ReportOrder[], refunds: ReportRefund[] = []):
   return {
     gross: sum("gross"), net: sum("net"), vat: sum("vat"), refund: sum("refund"), refundVat: sum("refundVat"), netVat: sum("netVat"),
     byRate: [...rates.values()].sort((a, b) => b.rate - a.rate), months: list,
+  };
+}
+
+export type PaymentSummary = {
+  gross: number; refunds: number;
+  cardFee: number; cardFeeEstimated: number; cardCount: number;
+  codFee: number; codCount: number;
+  received: number;
+};
+
+/**
+ * Elinize geçen = brüt satış − iadeler − ödeme maliyeti (kart komisyonu + kapıda tahsilat ücreti).
+ * Kart komisyonu iade edilen siparişte de düşülür (PayTR kesintiyi ödeme anında alır).
+ */
+export function paymentSummary(orders: ReportOrder[], refunds: ReportRefund[], s: PaymentSettings): PaymentSummary {
+  let gross = 0, cardFee = 0, cardFeeEstimated = 0, cardCount = 0, codFee = 0, codCount = 0;
+  for (const o of orders.filter(isCountedSale)) {
+    gross += o.total;
+    const c = paymentCost(o, s);
+    if (o.paymentMethod === "cod") { codFee += c.fee; codCount++; }
+    else { cardFee += c.fee; cardCount++; if (c.estimated) cardFeeEstimated += c.fee; }
+  }
+  const refundTotal = refunds.reduce((t, r) => t + r.amount, 0);
+  return {
+    gross: r2(gross), refunds: r2(refundTotal),
+    cardFee: r2(cardFee), cardFeeEstimated: r2(cardFeeEstimated), cardCount,
+    codFee: r2(codFee), codCount,
+    received: r2(gross - refundTotal - cardFee - codFee),
   };
 }

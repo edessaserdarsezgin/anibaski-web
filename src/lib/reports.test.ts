@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
-import { summarize, vatSummary, type ReportOrder, type ReportRefund } from "./reports";
+import { summarize, vatSummary, paymentSummary, type ReportOrder, type ReportRefund } from "./reports";
 
 const order = (total: number, extra: Partial<ReportOrder> = {}): ReportOrder => ({
   id: "o", createdAt: "2026-12-16", status: "DELIVERED", total, paymentMethod: "credit_card", paymentStatus: "paid", customerName: "x",
-  net: total / 1.2, vat: total - total / 1.2, vatByRate: [{ rate: 20, net: total / 1.2, vat: total - total / 1.2 }], ...extra,
+  net: total / 1.2, vat: total - total / 1.2, vatByRate: [{ rate: 20, net: total / 1.2, vat: total - total / 1.2 }], paymentFee: null, ...extra,
 });
 const refund = (amount: number, at = "2026-12-16"): ReportRefund => ({ id: "r", orderId: "o", at, amount, reason: "x", customerName: "x", authCode: null, refNum: null, vat: Math.round(amount / 6 * 100) / 100 });
 
@@ -44,5 +44,25 @@ describe("vatSummary — aylık KDV", () => {
     const v = vatSummary([order(120, { paymentStatus: "failed" }), order(120, { paymentMethod: "cod", paymentStatus: null, status: "CANCELLED" })]);
     expect(v.vat).toBe(0);
     expect(v.months).toEqual([]);
+  });
+});
+
+describe("paymentSummary — elinize geçen", () => {
+  const set = { cardFeeRate: 2.5, codFeeFixed: 10, codFeeRate: 0 };
+  it("brüt − iade − kart komisyonu − kapıda tahsilat ücreti", () => {
+    const p = paymentSummary(
+      [order(249.8, { paymentFee: 6.25 }), order(100), order(200, { paymentMethod: "cod", paymentStatus: null })],
+      [refund(50)], set,
+    );
+    expect(p.gross).toBe(549.8);
+    expect(p.cardFee).toBe(8.75);          // 6,25 gerçek + 2,50 tahmini
+    expect(p.cardFeeEstimated).toBe(2.5);
+    expect(p.codFee).toBe(10);
+    expect(p.received).toBe(481.05);
+  });
+  it("iptal edilen kapıda sipariş maliyete girmez", () => {
+    const p = paymentSummary([order(200, { paymentMethod: "cod", paymentStatus: null, status: "CANCELLED" })], [], set);
+    expect(p.codCount).toBe(0);
+    expect(p.received).toBe(0);
   });
 });

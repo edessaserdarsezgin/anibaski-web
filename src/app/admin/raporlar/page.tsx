@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { unstable_noStore as noStore } from "next/cache";
-import { parseRange, fetchReportData, summarize, byStatus, byPayment, byProduct, vatSummary } from "@/lib/reports";
+import { parseRange, fetchReportData, summarize, byStatus, byPayment, byProduct, vatSummary, paymentSummary } from "@/lib/reports";
+import { readPaymentSettings, syncMissingPaymentFees } from "@/lib/paymentSettings";
 import DateRangePicker from "./DateRangePicker";
 import ReportActions from "./ReportActions";
 
@@ -17,12 +18,29 @@ export default async function RaporlarPage({ searchParams }: Props) {
   noStore();
   const { from, to } = await searchParams;
   const range = parseRange(from, to);
-  const { orders, items, refunds } = await fetchReportData(range);
+  // PayTR komisyonu henüz çekilmemiş kart siparişlerini önce tamamla (callback anında gelmemiş olabilir)
+  await syncMissingPaymentFees();
+  const [{ orders, items, refunds }, paySettings] = await Promise.all([fetchReportData(range), readPaymentSettings()]);
   const s = summarize(orders, refunds);
   const statuses = byStatus(orders);
   const payments = byPayment(orders);
   const products = byProduct(items);
   const vat = vatSummary(orders, refunds);
+  const pay = paymentSummary(orders, refunds, paySettings);
+  const ledger = [
+    { label: "Brüt satış", value: tl(pay.gross) },
+    { label: "İadeler", value: pay.refunds ? `−${tl(pay.refunds)}` : "—", minus: !!pay.refunds },
+    {
+      label: "Kart komisyonu (PayTR)", minus: !!pay.cardFee,
+      value: pay.cardFee ? `−${tl(pay.cardFee)}` : "—",
+      note: pay.cardCount ? (pay.cardFeeEstimated ? `${pay.cardCount} sipariş · ${tl(pay.cardFeeEstimated)} tahmini (PayTR'dan henüz çekilmedi)` : `${pay.cardCount} sipariş · PayTR'ın gerçek kesintisi`) : undefined,
+    },
+    {
+      label: "Kapıda tahsilat ücreti", minus: !!pay.codFee,
+      value: pay.codFee ? `−${tl(pay.codFee)}` : "—",
+      note: pay.codCount ? (pay.codFee ? `${pay.codCount} sipariş · Ödeme ayarındaki ücretle` : `${pay.codCount} sipariş · ücret girilmemiş (Admin › Ödeme)`) : undefined,
+    },
+  ];
 
   const money = [
     { label: "Brüt satış", value: tl(s.revenue), note: `${s.count} ödenmiş sipariş` },
@@ -54,6 +72,23 @@ export default async function RaporlarPage({ searchParams }: Props) {
           </div>
         ))}
       </div>
+
+      <section className={`${box} mb-4`}>
+        <h2 className="font-serif text-lg text-text px-6 pt-6 pb-1">Elinize geçen</h2>
+        <p className="text-xs text-text-light px-6 pb-3">Brüt satıştan iadeler ve ödeme yöntemlerinin maliyeti düşülür. Kargo, ürün ve vergi giderleri dahil değildir.</p>
+        <dl className="text-sm tabular-nums">
+          {ledger.map((r) => (
+            <div key={r.label} className="flex items-baseline justify-between gap-4 border-t border-border px-6 py-2.5">
+              <dt className="text-text">{r.label}{r.note && <span className="block text-xs text-text-light">{r.note}</span>}</dt>
+              <dd className={r.minus ? "text-red-700" : "text-text"}>{r.value}</dd>
+            </div>
+          ))}
+          <div className="flex items-baseline justify-between gap-4 border-t border-border px-6 py-3 font-semibold">
+            <dt className="text-text">Elinize geçen</dt>
+            <dd className="font-serif text-xl text-text">{tl(pay.received)}</dd>
+          </div>
+        </dl>
+      </section>
 
       <div className="grid grid-cols-3 gap-4 mb-8">
         {cards.map((c) => (

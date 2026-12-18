@@ -1,6 +1,6 @@
 "use client";
 
-type OrderRow = { id: string; createdAt: string; status: string; total: number; net: number; vat: number; paymentMethod: string | null; paymentStatus: string | null; customerName: string };
+type OrderRow = { id: string; createdAt: string; status: string; total: number; net: number; vat: number; paymentFee: number | null; paymentMethod: string | null; paymentStatus: string | null; customerName: string };
 type VatMonthRow = { month: string; gross: number; net: number; vat: number; refund: number; refundVat: number; netVat: number };
 type ProductRow = { name: string; quantity: number; revenue: number; cancelledQty: number };
 type RefundRow = { orderId: string; at: string; amount: number; reason: string; customerName: string; authCode: string | null; refNum: string | null };
@@ -31,8 +31,8 @@ export default function ReportActions({ orders, products, refunds, vatMonths, ra
 
   function exportOrders() {
     download(`rapor-siparisler-${suffix}.csv`, toCsv(
-      ["Sipariş No", "Tarih", "Müşteri", "Durum", "Ödeme", "Tutar (KDV dahil)", "KDV hariç", "KDV"],
-      orders.map((o) => [o.id.slice(0, 8), fmtDate(o.createdAt), o.customerName, o.status, label(o), o.total, o.net, o.vat]),
+      ["Sipariş No", "Tarih", "Müşteri", "Durum", "Ödeme", "Tutar (KDV dahil)", "KDV hariç", "KDV", "PayTR kesintisi"],
+      orders.map((o) => [o.id.slice(0, 8), fmtDate(o.createdAt), o.customerName, o.status, label(o), o.total, o.net, o.vat, o.paymentFee ?? ""]),
     ));
   }
   function exportProducts() {
