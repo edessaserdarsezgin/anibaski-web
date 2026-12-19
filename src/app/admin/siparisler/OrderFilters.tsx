@@ -14,6 +14,12 @@ const STATUS_OPTIONS = [
   { value: "CANCEL_REQUESTED", label: "İptal Talebi" },
 ];
 
+const INVOICE_OPTIONS = [
+  { value: "", label: "Tümü" },
+  { value: "yok", label: "Kesilmemiş" },
+  { value: "var", label: "Kesilmiş" },
+];
+
 // Arama türü — varsayılan Makbuz No
 const SEARCH_FIELDS = [
   { value: "makbuz", label: "Makbuz No" },
@@ -54,7 +60,8 @@ export default function OrderFilters() {
   const to = params.get("to") ?? "";
   const q = params.get("q") ?? "";
   const sf = params.get("sf") || "makbuz";
-  const hasFilter = status || from || to || q;
+  const fatura = params.get("fatura") ?? "";
+  const hasFilter = status || from || to || q || fatura;
 
   const inputCls = "px-3 py-2 rounded-lg border border-border bg-white text-sm outline-none focus:border-primary transition-colors";
 
@@ -63,6 +70,10 @@ export default function OrderFilters() {
       <div className="flex flex-col gap-1 min-w-[150px]">
         <label className="text-xs text-text-light font-semibold">Durum</label>
         <CustomSelect value={status} onChange={(v) => setParam("status", v)} ariaLabel="Durum filtresi" className={inputCls} options={STATUS_OPTIONS} />
+      </div>
+      <div className="flex flex-col gap-1 min-w-[130px]">
+        <label className="text-xs text-text-light font-semibold">Fatura</label>
+        <CustomSelect value={fatura} onChange={(v) => setParam("fatura", v)} ariaLabel="Fatura filtresi" className={inputCls} options={INVOICE_OPTIONS} />
       </div>
       <div className="flex flex-col gap-1">
         <label className="text-xs text-text-light font-semibold">Başlangıç</label>

@@ -11,6 +11,8 @@ import OrderDesiBadge from "./OrderDesiBadge";
 import OrderDesiInput from "./OrderDesiInput";
 import type { OrderDesiResult } from "@/lib/shipping/desi";
 import OrderNoteInput from "./OrderNoteInput";
+import OrderInvoiceInput from "./OrderInvoiceInput";
+import { needsInvoice } from "@/lib/invoices";
 import DeletePhotosButton from "./DeletePhotosButton";
 import { ExportReportPanel, useExcelExport } from "../_shell/excelExport";
 import { EmptyState, Th, money } from "../_shell/ui";
@@ -24,6 +26,9 @@ export type AdminOrder = {
   trackingCode: string | null;
   carrier: string | null;
   adminNote: string | null;
+  invoiceNumber: string | null;
+  /** Fatura tarihi (YYYY-MM-DD); doluysa fatura kesildi */
+  invoiceDate: string | null;
   photosPurgedAt: string | null;
   refund: { kind: "full" | "partial" | "missing"; amount: number } | null;
   items: { id: string; quantity: number; variantSelections: Record<string, { label: string }> | null; product: { name: string } | null }[];
@@ -90,6 +95,25 @@ export default function OrdersManager({ orders, templates }: { orders: AdminOrde
     setSelected(allSelected ? new Set() : new Set(orders.map((o) => o.id)));
   }
 
+  async function markInvoiced() {
+    if (!selected.size) return;
+    setApplying(true);
+    const res = await fetch("/api/admin/orders/bulk", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [...selected], invoice: true }),
+    });
+    if (res.ok) {
+      const { updated } = await res.json();
+      toast(updated ? `${updated} sipariş "fatura kesildi" olarak işaretlendi.` : "Seçilenlerin hepsi zaten işaretli.");
+      setSelected(new Set());
+      router.refresh();
+    } else {
+      toast("İşaretlenemedi.", "error");
+    }
+    setApplying(false);
+  }
+
   async function applyBulk() {
     if (!selected.size) return;
     const ids = [...selected];
@@ -132,6 +156,9 @@ export default function OrdersManager({ orders, templates }: { orders: AdminOrde
             />
             <button onClick={applyBulk} disabled={applying} className="px-4 py-1.5 bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-sm font-semibold rounded-full transition-colors">
               {applying ? "Uygulanıyor…" : "Uygula"}
+            </button>
+            <button onClick={markInvoiced} disabled={applying} className="px-3 py-1.5 border border-border bg-white text-text hover:border-primary disabled:opacity-60 text-sm font-semibold rounded-full transition-colors whitespace-nowrap">
+              Fatura kesildi
             </button>
             {/* Excel şablonları (Admin › Excel Şablonları): kargo, fatura… */}
             {templates.length > 0 ? (
@@ -202,13 +229,14 @@ export default function OrdersManager({ orders, templates }: { orders: AdminOrde
 
               <details className="group border-t border-border pt-2">
                 <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-sm font-semibold text-text-light">
-                  <span>Kargo, not ve makbuz{order.trackingCode ? " · kargo kodu var" : ""}{order.adminNote ? " · not var" : ""}</span>
+                  <span>Kargo, fatura, not ve makbuz{order.trackingCode ? " · kargo kodu var" : ""}{needsInvoice({ status: order.status, invoiceDate: order.invoiceDate }) ? " · fatura yok" : ""}{order.adminNote ? " · not var" : ""}</span>
                   <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true" className="transition-transform group-open:rotate-180"><path d="m5 8 5 5 5-5" /></svg>
                 </summary>
                 <div className="flex flex-col gap-3 pt-2">
                   <OrderTrackingInput orderId={order.id} currentCode={order.trackingCode} currentCarrier={order.carrier} />
                   <OrderDesiBadge desi={order.desi} manualDesi={order.manualDesi} />
                   <OrderDesiInput orderId={order.id} manualDesi={order.manualDesi} />
+                  <OrderInvoiceInput orderId={order.id} number={order.invoiceNumber} date={order.invoiceDate} expected={needsInvoice({ status: order.status, invoiceDate: null })} />
                   <OrderNoteInput orderId={order.id} currentNote={order.adminNote} />
                   <div className="flex items-center gap-4 flex-wrap">
                     <a href={`/admin/siparisler/${order.id}/makbuz`} target="_blank" rel="noopener noreferrer" className="text-sm text-text-light font-semibold hover:text-text">Makbuzu yazdır</a>
@@ -236,7 +264,7 @@ export default function OrdersManager({ orders, templates }: { orders: AdminOrde
                 <Th>Müşteri</Th>
                 <Th>Ürünler</Th>
                 <Th>Durum</Th>
-                <Th>Kargo kodu</Th>
+                <Th>Kargo ve fatura</Th>
                 <Th align="right">Toplam</Th>
                 <Th><span className="sr-only">İşlemler</span></Th>
               </tr>
@@ -276,7 +304,8 @@ export default function OrdersManager({ orders, templates }: { orders: AdminOrde
                       <td className="px-4 py-4">
                         <OrderTrackingInput orderId={order.id} currentCode={order.trackingCode} currentCarrier={order.carrier} />
                         <OrderDesiBadge desi={order.desi} manualDesi={order.manualDesi} />
-                  <OrderDesiInput orderId={order.id} manualDesi={order.manualDesi} />
+                        <OrderDesiInput orderId={order.id} manualDesi={order.manualDesi} />
+                        <OrderInvoiceInput orderId={order.id} number={order.invoiceNumber} date={order.invoiceDate} expected={needsInvoice({ status: order.status, invoiceDate: null })} />
                       </td>
                       <td className="px-4 py-4 text-right font-semibold text-primary tabular-nums whitespace-nowrap">{money(order.total)}</td>
                       <td className="px-4 py-4 whitespace-nowrap">
