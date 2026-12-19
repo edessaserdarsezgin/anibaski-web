@@ -18,16 +18,21 @@ export default function AuthSessionListener() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const userId = session?.user?.id ?? null;
 
-      if ((event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") && userId) {
+      if ((event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") && userId) {
         currentUserRef.current = userId;
       }
 
       if (event === "SIGNED_IN" && userId) {
+        // Supabase SIGNED_IN'i yalnız girişte değil, sayfa yüklenince ve sekmeye/uygulamaya dönünce
+        // oturumu yeniden doğruladığında da yayınlar. Aynı kullanıcının süren oturumunda kayıtlı sepet
+        // geri yüklenirse güncel sepetin üstüne yazar (silinen ürün geri gelir) → yalnız gerçek girişte.
+        const isNewLogin = currentUserRef.current !== userId;
         currentUserRef.current = userId;
-        // Kullanıcının kaydedilmiş sepeti varsa geri yükle
-        const saved = localStorage.getItem(cartKey(userId));
+        const saved = isNewLogin ? localStorage.getItem(cartKey(userId)) : null;
         if (saved !== null) {
           localStorage.setItem("cart", saved);
+          // Kopya bir kez kullanılır; sonraki çıkışta yeniden kaydedilir
+          localStorage.removeItem(cartKey(userId));
           window.dispatchEvent(new Event("cart-updated"));
         }
       }
